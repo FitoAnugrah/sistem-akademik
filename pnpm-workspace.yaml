@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+  - "services/*"
+
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
+
+onlyBuiltDependencies:
+  - esbuild
+  - unrs-resolver
+  - "@next/swc-win32-x64-msvc"

@@ -1,0 +1,24 @@
+# Agent Pack Manifest
+
+## Core
+- README.md
+- PRD.md
+- UI-UX-BRIEF.md
+- TECH-STACK.md
+- TECHSKILL.md
+- ARCHITECTURE.md
+- DATABASE-DESIGN.md
+- API-SPEC.md
+- PAYMENT-INTEGRATION.md
+- SECURITY.md
+- TESTING.md
+- TODO.md
+- RULES.md
+- AGENT-PROMPT.md
+- ACCEPTANCE-CRITERIA.md
+- PROJECT-STRUCTURE.md
+- ASSUMPTIONS.md
+- DOMAIN-RULES.md
+- DECISIONS.md
+- AGENTS.md
+- .env.example

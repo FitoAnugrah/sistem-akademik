@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class AuditLog extends Model
+{
+    use HasFactory, HasUuids;
+
+    public $timestamps = false;
+
+    protected $fillable = [
+        'actor_user_id',
+        'action',
+        'entity_type',
+        'entity_id',
+        'ip_address',
+        'user_agent',
+        'old_values_json',
+        'new_values_json',
+        'created_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'old_values_json' => 'array',
+            'new_values_json' => 'array',
+            'created_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * The user account that performed the action.
+     */
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_user_id');
+    }
+}

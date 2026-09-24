@@ -1,0 +1,105 @@
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: academic-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+      - api
+    networks:
+      - academic-network
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    container_name: academic-web
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
+    ports:
+      - "3000:3000"
+    networks:
+      - academic-network
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    container_name: academic-api
+    restart: unless-stopped
+    environment:
+      - APP_NAME="Academic Portal"
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_URL=http://localhost:8000
+      - DB_CONNECTION=pgsql
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_DATABASE=${DB_DATABASE:-academic}
+      - DB_USERNAME=${DB_USERNAME:-academic}
+      - DB_PASSWORD=${DB_PASSWORD:-secret}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - FRONTEND_URL=http://localhost:3000
+      - SANCTUM_STATEFUL_DOMAINS=localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./services/api:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - academic-network
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: academic-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-academic}
+      POSTGRES_USER: ${DB_USERNAME:-academic}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-academic} -d ${DB_DATABASE:-academic}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - academic-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: academic-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - academic-network
+
+volumes:
+  pgdata:
+  redisdata:
+
+networks:
+  academic-network:
+    driver: bridge
