@@ -19,6 +19,7 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { Skeleton } from "@/components/common/LoadingSkeleton";
 import { Button } from "@/components/ui/button";
 import { getStudentDocuments, getDocumentDownloadUrl } from "@/lib/api/document";
+import { getApiErrorMessage } from "@/lib/api/client";
 import type { DocumentItem, DocumentCategory } from "@/types/document";
 import { cn } from "@/lib/utils";
 
@@ -47,16 +48,34 @@ export default function DocumentsPage() {
       });
       setDocuments(data);
     } catch (err: unknown) {
-      const errorMsg =
-        err instanceof Error ? err.message : "Gagal memuat daftar dokumen mahasiswa.";
-      setError(errorMsg);
+      setError(getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchDocuments(activeCategory);
+    let cancelled = false;
+    getStudentDocuments({ category: activeCategory })
+      .then((data) => {
+        if (!cancelled) {
+          setDocuments(data);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [activeCategory]);
 
   const handleDownload = async (doc: DocumentItem) => {

@@ -289,23 +289,58 @@ export default function NotificationsPage() {
     }
   }, []);
 
-  const fetchPreferences = useCallback(async () => {
-    setPrefLoading(true);
-    try {
-      const prefs = await getNotificationPreferences();
-      setPreferences(prefs);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setPrefLoading(false);
-    }
-  }, []);
-
   // Initial data load
   React.useEffect(() => {
-    fetchNotifications(activeTab);
-    fetchPreferences();
-  }, [fetchNotifications, fetchPreferences, activeTab]);
+    let cancelled = false;
+    const params: NotificationFilterParams = { per_page: 50 };
+    if (activeTab === "unread") {
+      params.status = "unread";
+    } else if (activeTab !== "all") {
+      params.category = activeTab as NotificationCategory;
+    }
+
+    getNotifications(params)
+      .then((res) => {
+        if (!cancelled) {
+          setNotifications(res.items);
+          setUnreadCount(res.unread_count);
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    getNotificationPreferences()
+      .then((prefs) => {
+        if (!cancelled) {
+          setPreferences(prefs);
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setPrefLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleMarkRead = async (id: string) => {
     try {

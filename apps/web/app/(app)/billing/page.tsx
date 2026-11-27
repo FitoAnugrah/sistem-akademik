@@ -24,6 +24,7 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { Skeleton } from "@/components/common/LoadingSkeleton";
 import { Button } from "@/components/ui/button";
 import { getStudentInvoices } from "@/lib/api/billing";
+import { getApiErrorMessage } from "@/lib/api/client";
 import type { Invoice, BillingSummaryMeta } from "@/types/billing";
 import { cn } from "@/lib/utils";
 
@@ -57,19 +58,35 @@ export default function BillingPage() {
       setInvoices(res.invoices);
       setMeta(res.meta);
     } catch (err: unknown) {
-      const errorMsg =
-        err instanceof Error
-          ? err.message
-          : "Gagal memuat data tagihan. Pastikan Anda telah masuk sebagai mahasiswa.";
-      setError(errorMsg);
+      setError(getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchInvoices();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    getStudentInvoices({ status: "all" })
+      .then((res) => {
+        if (!cancelled) {
+          setInvoices(res.invoices);
+          setMeta(res.meta);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleTabChange = (key: string) => {

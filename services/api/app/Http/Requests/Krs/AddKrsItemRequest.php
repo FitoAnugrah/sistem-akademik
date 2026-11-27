@@ -23,7 +23,6 @@ class AddKrsItemRequest extends FormRequest
     {
         return [
             'course_class_id' => ['required', 'uuid', 'exists:course_classes,id'],
-            'krs_id' => ['required', 'uuid', 'exists:krs,id'],  
         ];
     }
 
@@ -38,9 +37,6 @@ class AddKrsItemRequest extends FormRequest
             'course_class_id.required' => 'ID kelas perkuliahan wajib dipilih.',
             'course_class_id.uuid' => 'Format ID kelas perkuliahan tidak valid.',
             'course_class_id.exists' => 'Kelas perkuliahan yang dipilih tidak ditemukan dalam sistem.',
-            'krs_id.required' => 'ID KRS wajib dipilih.',
-            'krs_id.uuid' => 'Format ID KRS tidak valid.',
-            'krs_id.exists' => 'KRS yang dipilih tidak ditemukan dalam sistem.',
         ];
     }
 }

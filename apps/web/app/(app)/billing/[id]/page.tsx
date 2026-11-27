@@ -12,7 +12,6 @@ import {
   Check,
   Building2,
   User,
-  ShieldCheck,
   CreditCard,
   Printer,
   Info,
@@ -22,6 +21,7 @@ import { Skeleton } from "@/components/common/LoadingSkeleton";
 import { ErrorState } from "@/components/common/ErrorState";
 import { Button } from "@/components/ui/button";
 import { getStudentInvoiceDetail, initiateInvoicePayment } from "@/lib/api/billing";
+import { getApiErrorMessage } from "@/lib/api/client";
 import type { Invoice } from "@/types/billing";
 import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
@@ -50,11 +50,7 @@ export default function InvoiceDetailPage({ params }: PageProps) {
       const data = await getStudentInvoiceDetail(id);
       setInvoice(data);
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Gagal memuat rincian tagihan atau Anda tidak memiliki akses.";
-      setError(msg);
+      setError(getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -72,18 +68,33 @@ export default function InvoiceDetailPage({ params }: PageProps) {
         throw new Error("Tautan sesi checkout gateway tidak ditemukan.");
       }
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Gagal memulai sesi pembayaran gateway. Silakan coba kembali.";
-      setPaymentError(msg);
+      setPaymentError(getApiErrorMessage(err));
       setIsPaying(false);
     }
   };
 
   useEffect(() => {
-    fetchInvoice();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    getStudentInvoiceDetail(id)
+      .then((data) => {
+        if (!cancelled) {
+          setInvoice(data);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const handleCopy = (text: string) => {

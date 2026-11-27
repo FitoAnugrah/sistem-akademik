@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       {
+        protocol: "https",
+        hostname: "akademika.cloudfree.my.id",
+        pathname: "/storage/**",
+      },
+      {
         protocol: "http",
         hostname: "localhost",
         port: "8000",

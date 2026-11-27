@@ -7,9 +7,7 @@ import {
   FileText,
   Download,
   Shield,
-  Clock,
   RotateCw,
-  FolderOpen,
   Calendar,
   HardDrive,
   FileCode,
@@ -18,8 +16,8 @@ import { Skeleton } from "@/components/common/LoadingSkeleton";
 import { ErrorState } from "@/components/common/ErrorState";
 import { Button } from "@/components/ui/button";
 import { getDocumentDetail, getDocumentDownloadUrl } from "@/lib/api/document";
+import { getApiErrorMessage } from "@/lib/api/client";
 import type { DocumentItem } from "@/types/document";
-import { cn } from "@/lib/utils";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -40,18 +38,34 @@ export default function DocumentDetailPage({ params }: PageProps) {
       const data = await getDocumentDetail(id);
       setDocument(data);
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Gagal memuat rincian dokumen atau Anda tidak memiliki akses.";
-      setError(msg);
+      setError(getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchDetail();
+    let cancelled = false;
+    getDocumentDetail(id)
+      .then((data) => {
+        if (!cancelled) {
+          setDocument(data);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const handleDownload = async () => {

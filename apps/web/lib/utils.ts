@@ -66,8 +66,16 @@ export function getInitials(name: string): string {
 }
 
 /**
- * Safe access to NEXT_PUBLIC_API_BASE_URL with fallback.
+ * Safe access to NEXT_PUBLIC_API_BASE_URL with environment-aware fallback.
+ * In production (behind Nginx reverse proxy), defaults to relative `/api/v1`
+ * so the browser never calls `localhost:8000` on the user's own device.
  */
 export function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  return process.env.NODE_ENV === "production"
+    ? "/api/v1"
+    : "http://localhost:8000/api/v1";
 }
