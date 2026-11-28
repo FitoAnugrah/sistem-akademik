@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1.7
+
 FROM node:22-alpine AS base
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
@@ -6,7 +8,13 @@ FROM base AS dependencies
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/web/package.json ./apps/web/
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store,sharing=locked \
+    pnpm install \
+      --frozen-lockfile \
+      --store-dir=/pnpm/store \
+      --network-concurrency=2 \
+      --fetch-retries=8 \
+      --fetch-timeout=300000
 
 FROM base AS builder
 WORKDIR /app
