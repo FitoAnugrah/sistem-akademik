@@ -1,4 +1,8 @@
 import apiClient, { initCsrf } from "@/lib/api/client";
+import {
+  normalizeClassGradesResponse,
+  type ClassGradeRow,
+} from "./grades-parser";
 import type { ApiResponse } from "@/types/api";
 import type { DocumentCategory, DocumentItem } from "@/types/document";
 import type { Invoice } from "@/types/billing";
@@ -51,16 +55,7 @@ export interface LecturerClassSummary {
   } | null;
 }
 
-export interface ClassGradeRow {
-  student_id: string;
-  nim: string;
-  full_name: string;
-  grade_id: string | null;
-  numeric_value: number | null;
-  letter_value: string | null;
-  grade_point: number | null;
-  status: "draft" | "published" | "not_entered";
-}
+export { normalizeClassGradesResponse, type ClassGradeRow };
 
 export interface StorageHealthResult {
   status: string;
@@ -182,14 +177,11 @@ export async function getLecturerClasses(params?: {
   return response.data.data ?? [];
 }
 
-export async function getClassGrades(classId: string): Promise<{
-  course_class: LecturerClassSummary;
-  students: ClassGradeRow[];
-}> {
-  const response = await apiClient.get<
-    ApiResponse<{ course_class: LecturerClassSummary; students: ClassGradeRow[] }>
-  >(`/lecturer/classes/${classId}/grades`);
-  return response.data.data;
+export async function getClassGrades(classId: string): Promise<ClassGradeRow[]> {
+  const response = await apiClient.get<ApiResponse<ClassGradeRow[]>>(
+    `/lecturer/classes/${classId}/grades`
+  );
+  return normalizeClassGradesResponse(response.data.data);
 }
 
 export async function saveClassGrades(

@@ -37,7 +37,7 @@ export default function LecturerClassesPage() {
 
   const saveMutation = useMutation({
     mutationFn: () => {
-      const rows = gradesQuery.data?.students ?? [];
+      const rows = gradesQuery.data ?? [];
       const payload = rows
         .map((row) => {
           const raw = scoreDrafts[row.student_id] ?? (row.numeric_value !== null ? String(row.numeric_value) : "");
@@ -168,11 +168,11 @@ export default function LecturerClassesPage() {
                   </div>
                 </div>
 
-                {(gradesQuery.data?.students ?? []).length === 0 ? (
+                {(gradesQuery.data ?? []).length === 0 ? (
                   <p className="text-sm text-muted-foreground">Belum ada mahasiswa dengan KRS disetujui pada kelas ini.</p>
                 ) : (
                   <div className="divide-y">
-                    {(gradesQuery.data?.students ?? []).map((row) => {
+                    {(gradesQuery.data ?? []).map((row) => {
                       const val =
                         scoreDrafts[row.student_id] ??
                         (row.numeric_value !== null ? String(row.numeric_value) : "");
