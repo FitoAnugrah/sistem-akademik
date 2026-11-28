@@ -11,61 +11,35 @@ import {
   BarChart2,
   CreditCard,
   FileText,
-  Settings,
+  Bell,
+  ClipboardCheck,
+  Upload,
+  Receipt,
   ChevronLeft,
   GraduationCap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth/session";
+import {
+  extractRoleSlugs,
+  getNavItemsForRoles,
+  type NavItemConfig,
+} from "@/lib/auth/roles";
 
-// ============================================================
-// Navigation items per UI-UX-BRIEF.md §4
-// ============================================================
-
-const navItems = [
-  {
-    href: "/dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    href: "/profile",
-    label: "Data Mahasiswa",
-    icon: User,
-  },
-  {
-    href: "/schedule",
-    label: "Jadwal",
-    icon: Calendar,
-  },
-  {
-    href: "/krs",
-    label: "KRS",
-    icon: BookOpen,
-  },
-  {
-    href: "/grades",
-    label: "Nilai",
-    icon: BarChart2,
-  },
-  {
-    href: "/billing",
-    label: "Pembayaran",
-    icon: CreditCard,
-  },
-  {
-    href: "/documents",
-    label: "Dokumen",
-    icon: FileText,
-  },
-];
-
-const bottomNavItems = [
-  {
-    href: "/settings",
-    label: "Pengaturan",
-    icon: Settings,
-  },
-];
+const ICON_MAP: Record<NavItemConfig["iconKey"], React.ComponentType<{ className?: string }>> = {
+  dashboard: LayoutDashboard,
+  profile: User,
+  schedule: Calendar,
+  krs: BookOpen,
+  grades: BarChart2,
+  billing: CreditCard,
+  documents: FileText,
+  notifications: Bell,
+  admin_krs: ClipboardCheck,
+  admin_invoices: Receipt,
+  admin_documents: Upload,
+  lecturer_classes: BarChart2,
+};
 
 // ============================================================
 // Sidebar
@@ -78,11 +52,14 @@ interface SidebarProps {
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const roleSlugs = extractRoleSlugs(user);
+  const { main: navItems, bottom: bottomNavItems } = getNavItemsForRoles(roleSlugs);
 
   const isActive = (href: string) =>
     href === "/dashboard"
       ? pathname === href
-      : pathname.startsWith(href);
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <aside
@@ -136,6 +113,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
         {navItems.map((item) => {
           const active = isActive(item.href);
+          const Icon = ICON_MAP[item.iconKey];
           return (
             <Link
               key={item.href}
@@ -150,7 +128,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               title={collapsed ? item.label : undefined}
               aria-current={active ? "page" : undefined}
             >
-              <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               {!collapsed && <span>{item.label}</span>}
             </Link>
           );
@@ -161,6 +139,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       <div className="border-t border-sidebar-border p-2">
         {bottomNavItems.map((item) => {
           const active = isActive(item.href);
+          const Icon = ICON_MAP[item.iconKey];
           return (
             <Link
               key={item.href}
@@ -175,7 +154,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               title={collapsed ? item.label : undefined}
               aria-current={active ? "page" : undefined}
             >
-              <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               {!collapsed && <span>{item.label}</span>}
             </Link>
           );

@@ -91,14 +91,15 @@ test('authenticated student can retrieve own profile', function () {
 });
 
 test('user without student profile receives 404 on profile endpoint', function () {
-    $adminUser = User::create([
-        'name' => 'Admin Test',
-        'email' => 'admin.nostudent@academic.test',
+    $studentWithoutProfile = User::create([
+        'name' => 'Student No Profile',
+        'email' => 'student.nostudent@academic.test',
         'password' => Hash::make('password123'),
         'status' => 'active',
     ]);
+    $studentWithoutProfile->roles()->attach(Role::firstOrCreate(['name' => 'student'])->id);
 
-    $response = $this->actingAs($adminUser)->getJson('/api/v1/student/profile');
+    $response = $this->actingAs($studentWithoutProfile)->getJson('/api/v1/student/profile');
     $response->assertStatus(404)
         ->assertJson([
             'success' => false,

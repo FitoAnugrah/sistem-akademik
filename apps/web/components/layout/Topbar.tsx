@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth/session";
+import { useAuth, useHasRole } from "@/lib/auth/session";
 import { getInitials } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/useToast";
@@ -29,6 +29,7 @@ interface TopbarProps {
 
 export function Topbar({ sidebarWidth }: TopbarProps) {
   const { user, logout } = useAuth();
+  const isStudent = useHasRole("student");
   const router = useRouter();
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications({
     limit: 5,
@@ -233,23 +234,25 @@ export function Topbar({ sidebarWidth }: TopbarProps) {
                   <p className="text-xs text-muted-foreground">{user?.email}</p>
                 </div>
                 <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                {isStudent && (
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/profile"
+                      className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground outline-none hover:bg-accent"
+                    >
+                      <User className="h-4 w-4" aria-hidden="true" />
+                      Profil Saya
+                    </Link>
+                  </DropdownMenu.Item>
+                )}
                 <DropdownMenu.Item asChild>
-                  <a
-                    href="/profile"
-                    className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground outline-none hover:bg-accent"
-                  >
-                    <User className="h-4 w-4" aria-hidden="true" />
-                    Profil Saya
-                  </a>
-                </DropdownMenu.Item>
-                <DropdownMenu.Item asChild>
-                  <a
-                    href="/settings"
+                  <Link
+                    href="/notifications"
                     className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground outline-none hover:bg-accent"
                   >
                     <Settings className="h-4 w-4" aria-hidden="true" />
-                    Pengaturan
-                  </a>
+                    Preferensi Notifikasi
+                  </Link>
                 </DropdownMenu.Item>
                 <DropdownMenu.Separator className="my-1 h-px bg-border" />
                 <DropdownMenu.Item

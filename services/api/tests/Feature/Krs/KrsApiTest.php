@@ -45,6 +45,7 @@ test('unauthenticated request to krs endpoints returns 401', function () {
 
 test('user without student profile receives 404 STUDENT_NOT_FOUND', function () {
     $userWithoutStudent = User::factory()->create();
+    $userWithoutStudent->roles()->attach(Role::firstOrCreate(['name' => 'student'])->id);
 
     $response = $this->actingAs($userWithoutStudent)->getJson('/api/v1/krs/current');
 

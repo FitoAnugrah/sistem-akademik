@@ -15,6 +15,13 @@ import {
   Info,
 } from "lucide-react";
 import { getDashboardSummary } from "@/lib/api/student";
+import { useAuth } from "@/lib/auth/session";
+import { extractRoleSlugs, getPrimaryRole } from "@/lib/auth/roles";
+import {
+  AdminDashboardView,
+  FinanceDashboardView,
+  LecturerDashboardView,
+} from "@/components/dashboard/RoleDashboards";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -33,6 +40,25 @@ function getGreeting(): string {
 }
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const primaryRole = getPrimaryRole(extractRoleSlugs(user));
+
+  if (user && primaryRole === "admin") {
+    return <AdminDashboardView user={user} />;
+  }
+
+  if (user && primaryRole === "finance") {
+    return <FinanceDashboardView user={user} />;
+  }
+
+  if (user && primaryRole === "lecturer") {
+    return <LecturerDashboardView user={user} />;
+  }
+
+  return <StudentDashboardView />;
+}
+
+function StudentDashboardView() {
   const {
     data: summary,
     isLoading,
