@@ -12,7 +12,7 @@ class StudentPolicy
      */
     public function view(User $user, Student $student): bool
     {
-        return $user->id === $student->user_id || $user->hasAnyRole(['academic_admin', 'super_admin']);
+        return $user->id === $student->user_id || $user->hasRole('admin');
     }
 
     /**

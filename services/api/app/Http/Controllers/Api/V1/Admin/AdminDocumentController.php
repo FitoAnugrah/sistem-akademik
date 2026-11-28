@@ -19,17 +19,17 @@ class AdminDocumentController extends Controller
     ) {}
 
     /**
-     * Upload a document for a student (admin only).
+     * Upload a document for a student.
      *
-     * Finance Admin: may upload payment_proof category.
-     * Academic Admin / Super Admin: may upload any category.
-     * Category-specific enforcement is handled by DocumentService.
+     * Finance: may upload Document::CATEGORY_PAYMENT_PROOF only.
+     * Admin: may upload any category in Document::ALLOWED_CATEGORIES.
+     * Enforced via DocumentPolicy::create and DocumentService::upload.
      *
      * POST /api/v1/admin/documents
      */
     public function store(UploadDocumentRequest $request): JsonResponse
     {
-        Gate::authorize('create', Document::class);
+        Gate::authorize('create', [Document::class, $request->validated('category')]);
 
         try {
             $document = $this->documentService->upload($request, $request->user());
@@ -50,7 +50,7 @@ class AdminDocumentController extends Controller
     }
 
     /**
-     * Soft-delete a document (academic_admin / super_admin only).
+     * Soft-delete a document (admin only).
      *
      * DELETE /api/v1/admin/documents/{id}
      */

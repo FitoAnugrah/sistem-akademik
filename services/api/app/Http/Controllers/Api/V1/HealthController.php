@@ -45,13 +45,13 @@ class HealthController extends Controller
 
     /**
      * Check storage provider connectivity.
-     * Restricted to super_admin role only.
+     * Restricted to admin role only.
      *
      * GET /api/v1/health/storage
      */
     public function storageCheck(Request $request, StorageProviderInterface $storage): JsonResponse
     {
-        if (!$request->user()?->hasRole('super_admin')) {
+        if (!$request->user()?->hasRole('admin')) {
             return ApiResponse::error('Akses ditolak.', 403);
         }
 

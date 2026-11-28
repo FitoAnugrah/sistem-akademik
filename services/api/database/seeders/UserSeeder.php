@@ -39,9 +39,8 @@ class UserSeeder extends Seeder
         $roles = [
             'student' => Role::firstOrCreate(['name' => 'student']),
             'lecturer' => Role::firstOrCreate(['name' => 'lecturer']),
-            'academic_admin' => Role::firstOrCreate(['name' => 'academic_admin']),
+            'admin' => Role::firstOrCreate(['name' => 'admin']),
             'finance' => Role::firstOrCreate(['name' => 'finance']),
-            'super_admin' => Role::firstOrCreate(['name' => 'super_admin']),
         ];
 
         // 2. Ensure study program exists for student linking
@@ -136,37 +135,21 @@ class UserSeeder extends Seeder
             Lecturer::create($lecturerData);
         }
 
-        // 5. Academic Admin Development Account
-        $academicAdminUser = User::firstOrCreate(
-            ['email' => 'academic_admin.dev@academic.test'],
-            [
-                'name' => 'Admin Akademik Development',
-                'password' => $defaultPassword,
-                'status' => 'active',
-            ]
-        );
-        $academicAdminUser->update([
-            'name' => 'Admin Akademik Development',
-            'password' => $defaultPassword,
-            'status' => 'active',
-        ]);
-        $academicAdminUser->roles()->syncWithoutDetaching([$roles['academic_admin']->id]);
-
-        // Alias for convenience in manual UI testing
+        // 5. Admin Development Account
         $adminUser = User::firstOrCreate(
             ['email' => 'admin.dev@academic.test'],
             [
-                'name' => 'Admin Akademik Dev (Alias)',
+                'name' => 'Admin Development',
                 'password' => $defaultPassword,
                 'status' => 'active',
             ]
         );
         $adminUser->update([
-            'name' => 'Admin Akademik Dev (Alias)',
+            'name' => 'Admin Development',
             'password' => $defaultPassword,
             'status' => 'active',
         ]);
-        $adminUser->roles()->syncWithoutDetaching([$roles['academic_admin']->id]);
+        $adminUser->roles()->sync([$roles['admin']->id]);
 
         // 6. Finance Development Account
         $financeUser = User::firstOrCreate(
@@ -184,23 +167,7 @@ class UserSeeder extends Seeder
         ]);
         $financeUser->roles()->syncWithoutDetaching([$roles['finance']->id]);
 
-        // 7. Super Admin Development Account
-        $superAdminUser = User::firstOrCreate(
-            ['email' => 'super_admin.dev@academic.test'],
-            [
-                'name' => 'Super Admin Development',
-                'password' => $defaultPassword,
-                'status' => 'active',
-            ]
-        );
-        $superAdminUser->update([
-            'name' => 'Super Admin Development',
-            'password' => $defaultPassword,
-            'status' => 'active',
-        ]);
-        $superAdminUser->roles()->syncWithoutDetaching([$roles['super_admin']->id]);
-
-        // 8. Seed Development Billing Records for student.dev
+        // 7. Seed Development Billing Records for student.dev
         $activePeriod = \App\Models\AcademicPeriod::active()->first();
         $previousPeriod = \App\Models\AcademicPeriod::where('status', '!=', 'active')->first();
         $student = $student ?? Student::where('user_id', $studentUser->id)->first();

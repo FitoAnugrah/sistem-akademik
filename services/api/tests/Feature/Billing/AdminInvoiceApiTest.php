@@ -17,8 +17,7 @@ beforeEach(function () {
     ]);
 
     $this->financeRole = Role::where('name', 'finance')->first();
-    $this->superAdminRole = Role::where('name', 'super_admin')->first();
-    $this->academicAdminRole = Role::where('name', 'academic_admin')->first();
+    $this->adminRole = Role::where('name', 'admin')->first();
     $this->studentRole = Role::where('name', 'student')->first();
     $this->lecturerRole = Role::where('name', 'lecturer')->first();
 
@@ -31,23 +30,16 @@ beforeEach(function () {
     ]);
     $this->financeUser->roles()->attach($this->financeRole->id);
 
-    // 2. Super Admin User
-    $this->superAdminUser = User::create([
-        'name' => 'Super Admin Staff',
-        'email' => 'superadmin.staff@academic.test',
+    // 2. Admin User (has full access including invoices)
+    $this->adminUser = User::create([
+        'name' => 'Admin Staff',
+        'email' => 'admin.staff@academic.test',
         'password' => Hash::make('password123'),
         'status' => 'active',
     ]);
-    $this->superAdminUser->roles()->attach($this->superAdminRole->id);
+    $this->adminUser->roles()->attach($this->adminRole->id);
 
     // 3. Unauthorized Users
-    $this->academicAdminUser = User::create([
-        'name' => 'Academic Admin Staff',
-        'email' => 'academic.admin@academic.test',
-        'password' => Hash::make('password123'),
-        'status' => 'active',
-    ]);
-    $this->academicAdminUser->roles()->attach($this->academicAdminRole->id);
 
     $this->studentUser = User::create([
         'name' => 'Student User',
@@ -89,12 +81,19 @@ test('non-finance users receive 403 on admin invoice endpoints', function () {
         ['POST', '/api/v1/admin/invoices/any-uuid/payments'],
     ];
 
-    foreach ([$this->studentUser, $this->lecturerUser, $this->academicAdminUser] as $unauthorizedUser) {
+    foreach ([$this->studentUser, $this->lecturerUser] as $unauthorizedUser) {
         foreach ($endpoints as [$method, $uri]) {
             $response = $this->actingAs($unauthorizedUser)->json($method, $uri, []);
             $response->assertStatus(403);
         }
     }
+});
+
+test('admin user can access admin invoice endpoints', function () {
+    $this->actingAs($this->adminUser)
+        ->getJson('/api/v1/admin/invoices')
+        ->assertStatus(200)
+        ->assertJson(['success' => true]);
 });
 
 test('finance user can list all invoices with filters', function () {

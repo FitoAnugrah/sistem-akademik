@@ -22,13 +22,9 @@ beforeEach(function () {
 
     $this->program = Program::factory()->create(['max_credits_per_term' => 24]);
 
-    $adminRole = Role::firstOrCreate(['name' => 'academic_admin'], ['label' => 'Academic Admin']);
+    $adminRole = Role::firstOrCreate(['name' => 'admin'], ['label' => 'Admin']);
     $this->adminUser = User::factory()->create();
     $this->adminUser->roles()->attach($adminRole);
-
-    $superAdminRole = Role::firstOrCreate(['name' => 'super_admin'], ['label' => 'Super Admin']);
-    $this->superAdminUser = User::factory()->create();
-    $this->superAdminUser->roles()->attach($superAdminRole);
 
     $studentRole = Role::firstOrCreate(['name' => 'student'], ['label' => 'Student']);
     $this->studentUser = User::factory()->create();
@@ -60,7 +56,7 @@ test('non-admin users (student, lecturer, finance) receive 403 on admin review i
     $this->actingAs($this->financeUser)->getJson('/api/v1/admin/krs')->assertStatus(403);
 });
 
-test('academic_admin and super_admin can list submissions and filter by status', function () {
+test('admin can list submissions and filter by status', function () {
     $course = Course::factory()->create(['credits' => 3, 'is_active' => true]);
     $class = CourseClass::factory()->create(['course_id' => $course->id, 'academic_period_id' => $this->period->id, 'status' => 'open']);
 
@@ -76,12 +72,9 @@ test('academic_admin and super_admin can list submissions and filter by status',
     $data = $response->json('data.data');
     expect($data)->toHaveCount(1)
         ->and($data[0]['status'])->toBe('submitted');
-
-    // Super admin also allowed
-    $this->actingAs($this->superAdminUser)->getJson('/api/v1/admin/krs')->assertStatus(200);
 });
 
-test('academic_admin can view review detail of a submitted krs', function () {
+test('admin can view review detail of a submitted krs', function () {
     $course = Course::factory()->create(['credits' => 3, 'is_active' => true]);
     $class = CourseClass::factory()->create(['course_id' => $course->id, 'academic_period_id' => $this->period->id, 'status' => 'open']);
 
@@ -107,7 +100,7 @@ test('academic_admin can view review detail of a submitted krs', function () {
         ->and($response->json('data.academic_period.academic_year'))->not->toBeNull();
 });
 
-test('academic_admin can approve submitted krs', function () {
+test('admin can approve submitted krs', function () {
     $course = Course::factory()->create(['credits' => 3, 'is_active' => true]);
     $class = CourseClass::factory()->create([
         'course_id' => $course->id,
@@ -185,7 +178,7 @@ test('approving or rejecting non-submitted krs fails with 409 KRS_STATUS_CONFLIC
         ]);
 });
 
-test('super admin has full review authority via HTTP: list (200), approve (200), and reject (200)', function () {
+test('admin has full review authority via HTTP: list (200), approve (200), and reject (200)', function () {
     $courseA = Course::factory()->create(['credits' => 3, 'is_active' => true]);
     $classA = CourseClass::factory()->create([
         'course_id' => $courseA->id,
@@ -196,13 +189,13 @@ test('super admin has full review authority via HTTP: list (200), approve (200),
     $this->workflow->addItem($this->student, $classA);
     $krsA = $this->workflow->submit($this->student, $this->period);
 
-    // 1. Super Admin list KRS -> 200
-    $this->actingAs($this->superAdminUser)->getJson('/api/v1/admin/krs')
+    // 1. Admin list KRS -> 200
+    $this->actingAs($this->adminUser)->getJson('/api/v1/admin/krs')
         ->assertStatus(200)
         ->assertJson(['success' => true]);
 
-    // 2. Super Admin approve KRS -> 200
-    $this->actingAs($this->superAdminUser)->postJson("/api/v1/admin/krs/{$krsA->id}/approve")
+    // 2. Admin approve KRS -> 200
+    $this->actingAs($this->adminUser)->postJson("/api/v1/admin/krs/{$krsA->id}/approve")
         ->assertStatus(200)
         ->assertJson([
             'success' => true,
@@ -224,8 +217,8 @@ test('super admin has full review authority via HTTP: list (200), approve (200),
     $this->workflow->addItem($studentB, $classB);
     $krsB = $this->workflow->submit($studentB, $this->period);
 
-    // 3. Super Admin reject KRS -> 200
-    $this->actingAs($this->superAdminUser)->postJson("/api/v1/admin/krs/{$krsB->id}/reject", [
+    // 3. Admin reject KRS -> 200
+    $this->actingAs($this->adminUser)->postJson("/api/v1/admin/krs/{$krsB->id}/reject", [
         'reason' => 'Perlu penyesuaian mata kuliah prasyarat.',
     ])->assertStatus(200)
       ->assertJson([

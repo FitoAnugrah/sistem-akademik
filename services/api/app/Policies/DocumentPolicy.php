@@ -29,7 +29,7 @@ class DocumentPolicy
      */
     public function view(User $user, Document $document): bool
     {
-        if ($user->hasAnyRole(['finance', 'academic_admin', 'super_admin'])) {
+        if ($user->hasAnyRole(['finance', 'admin'])) {
             return true;
         }
 
@@ -37,14 +37,21 @@ class DocumentPolicy
     }
 
     /**
-     * Student: may NOT upload documents (admin-upload only in Phase 9).
-     * Finance admin: can upload payment_proof documents.
-     * Academic admin: can upload khs, transcript, letter documents.
-     * Super admin: can upload any document.
+     * Student / lecturer: may NOT upload documents.
+     * Finance: can ONLY upload payment_proof documents.
+     * Admin: can upload any allowed document category.
      */
-    public function create(User $user): bool
+    public function create(User $user, ?string $category = null): bool
     {
-        return $user->hasAnyRole(['finance', 'academic_admin', 'super_admin']);
+        if ($user->hasRole('admin')) {
+            return $category === null || in_array($category, Document::ALLOWED_CATEGORIES, true);
+        }
+
+        if ($user->hasRole('finance')) {
+            return $category === Document::CATEGORY_PAYMENT_PROOF;
+        }
+
+        return false;
     }
 
     /**
@@ -56,7 +63,7 @@ class DocumentPolicy
      */
     public function download(User $user, Document $document): bool
     {
-        if ($user->hasAnyRole(['finance', 'academic_admin', 'super_admin'])) {
+        if ($user->hasAnyRole(['finance', 'admin'])) {
             return true;
         }
 
@@ -64,11 +71,11 @@ class DocumentPolicy
     }
 
     /**
-     * Only super_admin and academic_admin can soft-delete documents.
-     * Finance admin and students may not delete.
+     * Only admin can soft-delete documents.
+     * Finance and students may not delete.
      */
     public function delete(User $user, Document $document): bool
     {
-        return $user->hasAnyRole(['academic_admin', 'super_admin']);
+        return $user->hasRole('admin');
     }
 }

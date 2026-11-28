@@ -22,14 +22,14 @@ Sumber kebenaran endpoint: `services/api/routes/api.php`. Detail spesifikasi his
 | GET | `/api/v1/faculties`, `/programs`, `/academic-periods`, `/courses`, `/lecturers`, `/course-classes`, `/rooms`, `/schedules` | Master data akademik | `auth:sanctum` |
 | GET/PATCH | `/api/v1/dashboard/summary`, `/student/profile`, `/student/schedules` | Dashboard, profil, jadwal mahasiswa | `auth:sanctum` |
 | GET/POST/DELETE | `/api/v1/krs/*` | Pengelolaan KRS mahasiswa | `auth:sanctum` |
-| GET/POST | `/api/v1/admin/krs/*` | Review KRS oleh admin | `role:academic_admin,super_admin` |
+| GET/POST | `/api/v1/admin/krs/*` | Review KRS oleh admin | `role:admin` |
 | GET | `/api/v1/grades`, `/grades/summary`, `/grades/khs/{periodId}/download` | KHS, IPK/IPS, unduh PDF KHS | `auth:sanctum` |
 | GET/POST | `/api/v1/lecturer/classes/*` | Input & publikasi nilai dosen | `auth:sanctum` |
-| POST | `/api/v1/admin/grades/{id}/override` | Override nilai oleh admin | `role:academic_admin,super_admin` |
+| POST | `/api/v1/admin/grades/{id}/override` | Override nilai oleh admin | `role:admin` |
 | GET/POST | `/api/v1/invoices/*`, `/payments/{transactionId}/status` | Tagihan & pembayaran mahasiswa | `auth:sanctum` |
-| GET/POST/PATCH | `/api/v1/admin/invoices/*` | Manajemen tagihan admin | `role:finance,super_admin` |
+| GET/POST/PATCH | `/api/v1/admin/invoices/*` | Manajemen tagihan admin | `role:finance,admin` |
 | GET | `/api/v1/documents/*` | Daftar, detail, unduh dokumen | `auth:sanctum` |
-| POST/DELETE | `/api/v1/admin/documents/*` | Upload & hapus dokumen admin | `role:finance,academic_admin,super_admin` |
+| POST/DELETE | `/api/v1/admin/documents/*` | Upload & hapus dokumen admin | `role:finance,admin` |
 | GET/PATCH/POST | `/api/v1/notifications/*` | Notifikasi & preferensi | `auth:sanctum` |
 | POST | `/api/v1/webhooks/payment`, `/payment-callback` | Webhook payment gateway | HMAC signature |
 

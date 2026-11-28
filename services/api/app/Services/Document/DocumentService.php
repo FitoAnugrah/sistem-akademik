@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -62,9 +63,12 @@ class DocumentService
     public function upload(UploadDocumentRequest $request, User $uploader): Document
     {
         $validated = $request->validated();
+        $category  = $validated['category'];
+
+        // Defense-in-depth: enforce role + category authorization before reading or uploading file
+        Gate::forUser($uploader)->authorize('create', [Document::class, $category]);
 
         $student    = Student::findOrFail($validated['student_id']);
-        $category   = $validated['category'];
         $file       = $request->file('file');
         $mimeType   = $file->getMimeType() ?? 'application/octet-stream';
         $extension  = $file->getClientOriginalExtension();
