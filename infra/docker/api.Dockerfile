@@ -2,28 +2,24 @@ FROM php:8.3-fpm-alpine
 
 WORKDIR /var/www/html
 
-# Install system dependencies, Nginx (for :8000 -> PHP-FPM), and PHP extensions
-RUN apk update && apk add --no-cache \
+# Install runtime system dependencies (Nginx for :8000 -> PHP-FPM, curl for healthcheck)
+RUN apk add --no-cache \
     nginx \
-    postgresql-dev \
-    libzip-dev \
-    freetype \
-    libjpeg-turbo \
-    libpng \
-    freetype-dev \
-    libjpeg-turbo-dev \
-    libpng-dev \
-    zip \
-    unzip \
-    git \
     curl \
-    linux-headers \
-    $PHPIZE_DEPS \
-    && pecl install redis \
-    && docker-php-ext-enable redis \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo pdo_pgsql pgsql bcmath pcntl zip gd \
-    && apk del $PHPIZE_DEPS freetype-dev libjpeg-turbo-dev libpng-dev
+    git \
+    unzip \
+    zip
+
+# Install PHP extensions via mlocati/php-extension-installer in separate cacheable layers
+COPY --from=ghcr.io/mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
+RUN IPE_PROCESSOR_COUNT=1 install-php-extensions \
+    bcmath \
+    gd \
+    pcntl \
+    pdo_pgsql \
+    pgsql \
+    zip
+RUN IPE_PROCESSOR_COUNT=1 install-php-extensions redis
 
 # Configure PHP upload limits matching Nginx 20M limit
 RUN printf "upload_max_filesize=20M\npost_max_size=22M\n" > /usr/local/etc/php/conf.d/uploads.ini
