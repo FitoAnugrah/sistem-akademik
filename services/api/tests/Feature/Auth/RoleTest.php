@@ -12,14 +12,14 @@ beforeEach(function () {
     // Register a temporary test route to verify the role middleware
     Route::get('/test-role-protected', function () {
         return response()->json(['message' => 'allowed']);
-    })->middleware(['auth:sanctum', 'role:admin']);
+    })->middleware(['auth:sanctum', 'role:superadmin']);
 });
 
 test('role seeder creates all 4 core roles', function () {
     $expectedRoles = [
         'student',
         'lecturer',
-        'admin',
+        'superadmin',
         'finance',
     ];
 
@@ -38,14 +38,14 @@ test('user hasRole and hasAnyRole methods evaluate correctly', function () {
         'status' => 'active',
     ]);
 
-    $adminRole = Role::where('name', 'admin')->first();
+    $adminRole = Role::where('name', 'superadmin')->first();
     $user->roles()->attach($adminRole);
 
     $user->load('roles');
 
-    $this->assertTrue($user->hasRole('admin'));
+    $this->assertTrue($user->hasRole('superadmin'));
     $this->assertFalse($user->hasRole('student'));
-    $this->assertTrue($user->hasAnyRole(['student', 'admin']));
+    $this->assertTrue($user->hasAnyRole(['student', 'superadmin']));
     $this->assertFalse($user->hasAnyRole(['finance', 'lecturer']));
 });
 
@@ -57,7 +57,7 @@ test('role middleware allows users with the required role', function () {
         'status' => 'active',
     ]);
 
-    $adminRole = Role::where('name', 'admin')->first();
+    $adminRole = Role::where('name', 'superadmin')->first();
     $user->roles()->attach($adminRole);
 
     $response = $this->actingAs($user, 'web')

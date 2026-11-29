@@ -118,5 +118,5 @@ export type TransactionStatus =
 export type RoleSlug =
   | "student"
   | "lecturer"
-  | "admin"
+  | "superadmin"
   | "finance";

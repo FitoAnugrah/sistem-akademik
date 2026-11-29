@@ -20,7 +20,7 @@ beforeEach(function () {
         'password' => Hash::make('password123'),
         'status' => 'active',
     ]);
-    $this->adminUser->roles()->attach(Role::where('name', 'admin')->first()->id);
+    $this->adminUser->roles()->attach(Role::where('name', 'superadmin')->first()->id);
 
     $this->financeUser = User::create([
         'name' => 'Finance Role Test',

@@ -28,7 +28,7 @@ class SendKrsNotificationListener
 
             // Recipient selection rule:
             // Target administrators responsible for KRS review.
-            $adminRole = Role::where('name', 'admin')->first();
+            $adminRole = Role::where('name', 'superadmin')->first();
             if (!$adminRole) {
                 return;
             }

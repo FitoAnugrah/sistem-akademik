@@ -29,7 +29,7 @@ class DocumentPolicy
      */
     public function view(User $user, Document $document): bool
     {
-        if ($user->hasAnyRole(['finance', 'admin'])) {
+        if ($user->hasAnyRole(['finance', 'superadmin'])) {
             return true;
         }
 
@@ -43,7 +43,7 @@ class DocumentPolicy
      */
     public function create(User $user, ?string $category = null): bool
     {
-        if ($user->hasRole('admin')) {
+        if ($user->hasRole('superadmin')) {
             return $category === null || in_array($category, Document::ALLOWED_CATEGORIES, true);
         }
 
@@ -63,7 +63,7 @@ class DocumentPolicy
      */
     public function download(User $user, Document $document): bool
     {
-        if ($user->hasAnyRole(['finance', 'admin'])) {
+        if ($user->hasAnyRole(['finance', 'superadmin'])) {
             return true;
         }
 
@@ -76,6 +76,6 @@ class DocumentPolicy
      */
     public function delete(User $user, Document $document): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasRole('superadmin');
     }
 }

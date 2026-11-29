@@ -18,7 +18,7 @@ test('user seeder creates all required development accounts with matching roles'
     $accounts = [
         'student' => 'student.dev@academic.test',
         'lecturer' => 'lecturer.dev@academic.test',
-        'admin' => 'admin.dev@academic.test',
+        'superadmin' => 'admin.dev@academic.test',
         'finance' => 'finance.dev@academic.test',
     ];
 

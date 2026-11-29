@@ -30,7 +30,7 @@ beforeEach(function () {
     // Setup roles
     Role::firstOrCreate(['name' => 'student'], ['description' => 'Student']);
     Role::firstOrCreate(['name' => 'lecturer'], ['description' => 'Lecturer']);
-    Role::firstOrCreate(['name' => 'admin'], ['description' => 'Admin']);
+    Role::firstOrCreate(['name' => 'superadmin'], ['description' => 'superadmin']);
 });
 
 test('getOrCreateDraft initializes a new draft krs and audits creation', function () {
@@ -122,7 +122,7 @@ test('cancel transitions submitted krs back to draft, releases seats, and writes
 
 test('approve transitions submitted krs to approved, converts reservation to enrollment', function () {
     $adminUser = User::factory()->create();
-    $adminUser->roles()->attach(Role::where('name', 'admin')->first());
+    $adminUser->roles()->attach(Role::where('name', 'superadmin')->first());
 
     $student = Student::factory()->create();
     $class = CourseClass::factory()->create([
@@ -154,7 +154,7 @@ test('approve transitions submitted krs to approved, converts reservation to enr
 
 test('reject transitions submitted krs to rejected, releases seats, and records reason', function () {
     $adminUser = User::factory()->create();
-    $adminUser->roles()->attach(Role::where('name', 'admin')->first());
+    $adminUser->roles()->attach(Role::where('name', 'superadmin')->first());
 
     $student = Student::factory()->create();
     $class = CourseClass::factory()->create([
@@ -180,7 +180,7 @@ test('reject transitions submitted krs to rejected, releases seats, and records 
 
 test('rejected krs prevents direct item addition and requires explicit reopen back to draft', function () {
     $adminUser = User::factory()->create();
-    $adminUser->roles()->attach(Role::where('name', 'admin')->first());
+    $adminUser->roles()->attach(Role::where('name', 'superadmin')->first());
 
     $student = Student::factory()->create();
     $classA = CourseClass::factory()->create(['academic_period_id' => $this->period->id]);
@@ -246,7 +246,7 @@ test('generic lecturer cannot reject krs and receives 403 unauthorized advisor e
 
 test('admin can approve and reject krs', function () {
     $admin = User::factory()->create();
-    $admin->roles()->attach(Role::where('name', 'admin')->first());
+    $admin->roles()->attach(Role::where('name', 'superadmin')->first());
 
     $student = Student::factory()->create();
     $class = CourseClass::factory()->create(['academic_period_id' => $this->period->id]);

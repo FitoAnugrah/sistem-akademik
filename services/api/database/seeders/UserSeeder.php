@@ -39,7 +39,7 @@ class UserSeeder extends Seeder
         $roles = [
             'student' => Role::firstOrCreate(['name' => 'student']),
             'lecturer' => Role::firstOrCreate(['name' => 'lecturer']),
-            'admin' => Role::firstOrCreate(['name' => 'admin']),
+            'superadmin' => Role::firstOrCreate(['name' => 'superadmin']),
             'finance' => Role::firstOrCreate(['name' => 'finance']),
         ];
 
@@ -135,21 +135,21 @@ class UserSeeder extends Seeder
             Lecturer::create($lecturerData);
         }
 
-        // 5. Admin Development Account
+        // 5. Super Admin Development Account (single superadmin)
         $adminUser = User::firstOrCreate(
             ['email' => 'admin.dev@academic.test'],
             [
-                'name' => 'Admin Development',
+                'name' => 'Super Admin',
                 'password' => $defaultPassword,
                 'status' => 'active',
             ]
         );
         $adminUser->update([
-            'name' => 'Admin Development',
+            'name' => 'Super Admin',
             'password' => $defaultPassword,
             'status' => 'active',
         ]);
-        $adminUser->roles()->sync([$roles['admin']->id]);
+        $adminUser->roles()->sync([$roles['superadmin']->id]);
 
         // 6. Finance Development Account
         $financeUser = User::firstOrCreate(

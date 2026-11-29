@@ -9,7 +9,6 @@ import {
   CreditCard,
   GraduationCap,
   HardDrive,
-  Info,
   Receipt,
   Upload,
   Users,
@@ -99,9 +98,9 @@ export function AdminDashboardView({ user }: { user: UserResource }) {
   return (
     <div className="space-y-8">
       <PageHeader
-        title={`Dashboard Administrator — ${user.name}`}
-        description="Ringkasan operasional akademik, peninjauan KRS, tagihan, dan layanan penyimpanan."
-        badge={<StatusBadge status="active" label="Role: Admin" />}
+        title={`Dashboard Super Admin — ${user.name}`}
+        description="Kendali penuh pengguna, master data akademik, peninjauan KRS, nilai, tagihan, dan dokumen."
+        badge={<StatusBadge status="active" label="Role: Super Admin" />}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -200,11 +199,19 @@ export function AdminDashboardView({ user }: { user: UserResource }) {
         )}
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-xs text-muted-foreground">
-        <Info className="size-4 shrink-0 text-amber-600 mt-0.5" />
-        <p>
-          Catatan integrasi: endpoint daftar pengguna/mahasiswa admin, daftar dokumen admin, dan daftar nilai admin belum tersedia di backend saat ini, sehingga modul tersebut belum ditampilkan sebagai tabel ringkasan.
-        </p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Link href="/admin/users" className="rounded-xl border bg-card p-4 hover:bg-muted/40 transition-colors">
+          <p className="text-sm font-semibold">Manajemen Pengguna</p>
+          <p className="mt-1 text-xs text-muted-foreground">Kelola akun mahasiswa, dosen, dan staf keuangan.</p>
+        </Link>
+        <Link href="/admin/master" className="rounded-xl border bg-card p-4 hover:bg-muted/40 transition-colors">
+          <p className="text-sm font-semibold">Master Data Akademik</p>
+          <p className="mt-1 text-xs text-muted-foreground">Kelola fakultas, prodi, periode, mata kuliah, kelas, dan jadwal.</p>
+        </Link>
+        <Link href="/admin/grades" className="rounded-xl border bg-card p-4 hover:bg-muted/40 transition-colors">
+          <p className="text-sm font-semibold">Manajemen & Override Nilai</p>
+          <p className="mt-1 text-xs text-muted-foreground">Tinjau dan revisi nilai resmi mahasiswa.</p>
+        </Link>
       </div>
     </div>
   );

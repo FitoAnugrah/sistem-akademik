@@ -90,7 +90,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Admin KRS Review Endpoints
-    Route::prefix('admin/krs')->name('admin.krs.')->middleware('role:admin')->group(function () {
+    Route::prefix('admin/krs')->name('admin.krs.')->middleware('role:superadmin')->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\V1\Admin\AdminKrsReviewController::class, 'index'])->name('index');
         Route::get('/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminKrsReviewController::class, 'show'])->name('show');
         Route::post('/{id}/approve', [\App\Http\Controllers\Api\V1\Admin\AdminKrsReviewController::class, 'approve'])->name('approve');
@@ -106,12 +106,21 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Admin Grade Management Endpoints
-    Route::prefix('admin/grades')->name('admin.grades.')->middleware('role:admin')->group(function () {
+    Route::prefix('admin/grades')->name('admin.grades.')->middleware('role:superadmin')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Api\V1\Admin\AdminGradeController::class, 'index'])->name('index');
         Route::post('/{id}/override', [\App\Http\Controllers\Api\V1\Admin\AdminGradeController::class, 'override'])->name('override');
     });
 
-    // Admin Billing & Invoicing Endpoints (Finance & Admin)
-    Route::prefix('admin/invoices')->name('admin.invoices.')->middleware('role:finance,admin')->group(function () {
+    // Super Admin User Management Endpoints
+    Route::prefix('admin/users')->name('admin.users.')->middleware('role:superadmin')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Api\V1\Admin\AdminUserController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\Api\V1\Admin\AdminUserController::class, 'store'])->name('store');
+        Route::patch('/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminUserController::class, 'update'])->name('update');
+        Route::delete('/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminUserController::class, 'destroy'])->name('destroy');
+    });
+
+    // Admin Billing & Invoicing Endpoints (Finance & Super Admin)
+    Route::prefix('admin/invoices')->name('admin.invoices.')->middleware('role:finance,superadmin')->group(function () {
         Route::get('/summary', [\App\Http\Controllers\Api\V1\Admin\AdminInvoiceController::class, 'summary'])->name('summary');
         Route::get('/', [\App\Http\Controllers\Api\V1\Admin\AdminInvoiceController::class, 'index'])->name('index');
         Route::get('/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminInvoiceController::class, 'show'])->name('show');
@@ -121,13 +130,21 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{id}/payments', [\App\Http\Controllers\Api\V1\Admin\AdminInvoiceController::class, 'recordPayment'])->name('payments.record');
     });
 
-    // Admin Document Endpoints (finance, admin)
+    // Admin Document Endpoints (finance, superadmin)
     Route::prefix('admin/documents')->name('admin.documents.')
-        ->middleware('role:finance,admin')
+        ->middleware('role:finance,superadmin')
         ->group(function () {
+            Route::get('/', [\App\Http\Controllers\Api\V1\Admin\AdminDocumentController::class, 'index'])->name('index');
             Route::post('/', [\App\Http\Controllers\Api\V1\Admin\AdminDocumentController::class, 'store'])->name('store');
             Route::delete('/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminDocumentController::class, 'destroy'])->name('destroy');
         });
+
+    // Super Admin Master Data CRUD Endpoints
+    Route::prefix('admin/master')->name('admin.master.')->middleware('role:superadmin')->group(function () {
+        Route::post('/{resource}', [\App\Http\Controllers\Api\V1\Admin\AdminMasterDataController::class, 'store'])->name('store');
+        Route::patch('/{resource}/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminMasterDataController::class, 'update'])->name('update');
+        Route::delete('/{resource}/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminMasterDataController::class, 'destroy'])->name('destroy');
+    });
 
     // Notification Endpoints (Authenticated User)
     Route::prefix('notifications')->name('notifications.')->group(function () {

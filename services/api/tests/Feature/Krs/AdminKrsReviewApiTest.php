@@ -22,7 +22,7 @@ beforeEach(function () {
 
     $this->program = Program::factory()->create(['max_credits_per_term' => 24]);
 
-    $adminRole = Role::firstOrCreate(['name' => 'admin'], ['label' => 'Admin']);
+    $adminRole = Role::firstOrCreate(['name' => 'superadmin'], ['label' => 'superadmin']);
     $this->adminUser = User::factory()->create();
     $this->adminUser->roles()->attach($adminRole);
 

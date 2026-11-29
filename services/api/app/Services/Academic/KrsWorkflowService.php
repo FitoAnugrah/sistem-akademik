@@ -430,7 +430,7 @@ class KrsWorkflowService
      */
     protected function authorizeReviewer(User $reviewer, Krs $krs): void
     {
-        if ($reviewer->hasRole('admin')) {
+        if ($reviewer->hasRole('superadmin')) {
             return;
         }
 

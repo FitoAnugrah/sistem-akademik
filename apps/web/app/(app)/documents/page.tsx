@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/common/LoadingSkeleton";
 import { Button } from "@/components/ui/button";
 import { getStudentDocuments, getDocumentDownloadUrl } from "@/lib/api/document";
 import { getApiErrorMessage } from "@/lib/api/client";
+import { toast } from "@/hooks/useToast";
 import type { DocumentItem, DocumentCategory } from "@/types/document";
 import { cn } from "@/lib/utils";
 
@@ -86,11 +87,14 @@ export default function DocumentsPage() {
         window.open(res.download_url, "_blank", "noopener,noreferrer");
       }
     } catch (err: unknown) {
-      alert(
-        err instanceof Error
-          ? err.message
-          : "Gagal membuat tautan unduhan dokumen aman."
-      );
+      toast({
+        title: "Gagal mengunduh dokumen",
+        description:
+          err instanceof Error
+            ? err.message
+            : "Gagal membuat tautan unduhan dokumen. Silakan coba lagi.",
+        variant: "destructive",
+      });
     } finally {
       setDownloadingId(null);
     }

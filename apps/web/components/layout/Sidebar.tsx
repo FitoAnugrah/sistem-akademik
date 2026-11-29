@@ -17,6 +17,9 @@ import {
   Receipt,
   ChevronLeft,
   GraduationCap,
+  Users,
+  Database,
+  Award,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth/session";
@@ -38,6 +41,9 @@ const ICON_MAP: Record<NavItemConfig["iconKey"], React.ComponentType<{ className
   admin_krs: ClipboardCheck,
   admin_invoices: Receipt,
   admin_documents: Upload,
+  admin_users: Users,
+  admin_master: Database,
+  admin_grades: Award,
   lecturer_classes: BarChart2,
 };
 

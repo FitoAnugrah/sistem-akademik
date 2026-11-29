@@ -17,7 +17,7 @@ beforeEach(function () {
     ]);
 
     $this->financeRole = Role::where('name', 'finance')->first();
-    $this->adminRole = Role::where('name', 'admin')->first();
+    $this->adminRole = Role::where('name', 'superadmin')->first();
     $this->studentRole = Role::where('name', 'student')->first();
     $this->lecturerRole = Role::where('name', 'lecturer')->first();
 

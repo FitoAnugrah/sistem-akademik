@@ -51,7 +51,7 @@ class DemoDataSeeder extends Seeder
             $lecturerRole = Role::firstOrCreate(['name' => 'lecturer']);
             $studentRole = Role::firstOrCreate(['name' => 'student']);
             $financeRole = Role::firstOrCreate(['name' => 'finance']);
-            Role::firstOrCreate(['name' => 'admin']);
+            Role::firstOrCreate(['name' => 'superadmin']);
 
             // 2. Guard against conflicting active non-demo academic period
             $conflictingActivePeriod = AcademicPeriod::where('status', 'active')

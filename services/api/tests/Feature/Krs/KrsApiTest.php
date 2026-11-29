@@ -280,7 +280,7 @@ test('rejected krs cannot add items directly and must be explicitly reopened', f
 
     // Admin rejects
     $krs = Krs::where('student_id', $this->student->id)->first();
-    $adminRole = Role::firstOrCreate(['name' => 'admin'], ['label' => 'Admin']);
+    $adminRole = Role::firstOrCreate(['name' => 'superadmin'], ['label' => 'superadmin']);
     $admin = User::factory()->create();
     $admin->roles()->attach($adminRole);
     $krs->status = Krs::STATUS_REJECTED;

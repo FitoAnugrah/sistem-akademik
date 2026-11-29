@@ -16,7 +16,7 @@ class RoleSeeder extends Seeder
         $roles = [
             'student',
             'lecturer',
-            'admin',
+            'superadmin',
             'finance',
         ];
 

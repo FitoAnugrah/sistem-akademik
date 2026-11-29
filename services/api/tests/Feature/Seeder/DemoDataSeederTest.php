@@ -62,7 +62,7 @@ test('DemoDataSeeder aborts when a non-demo active academic period already exist
 });
 
 test('DemoDataSeeder aborts when a demo email is already used by another account', function () {
-    $adminRole = Role::firstOrCreate(['name' => 'admin']);
+    $adminRole = Role::firstOrCreate(['name' => 'superadmin']);
     $otherUser = User::create([
         'name' => 'Akun Asli',
         'email' => 'demo.student@academic.test',
@@ -76,7 +76,7 @@ test('DemoDataSeeder aborts when a demo email is already used by another account
     expect(fn () => (new DemoDataSeeder())->run())
         ->toThrow(\RuntimeException::class);
 
-    expect($otherUser->fresh()->roles()->pluck('name')->all())->toBe(['admin']);
+    expect($otherUser->fresh()->roles()->pluck('name')->all())->toBe(['superadmin']);
     expect(Faculty::where('code', 'DEMO-FASILKOM')->exists())->toBeFalse();
 });
 
@@ -142,7 +142,7 @@ test('DemoDataSeeder aborts when student NIM is already linked to a different us
 });
 
 test('DemoDataSeeder seeds valid KRS, enrollment, grades, and role-scoped API access in production with DEMO_DATA_SEEDING=true', function () {
-    $adminRole = Role::firstOrCreate(['name' => 'admin']);
+    $adminRole = Role::firstOrCreate(['name' => 'superadmin']);
     $existingAdmin = User::create([
         'name' => 'Production Admin',
         'email' => 'admin.prod@kampus.ac.id',
@@ -160,7 +160,7 @@ test('DemoDataSeeder seeds valid KRS, enrollment, grades, and role-scoped API ac
     // Existing admin untouched
     $refreshedAdmin = User::where('email', 'admin.prod@kampus.ac.id')->first();
     expect($refreshedAdmin->password)->toBe($originalAdminHash);
-    expect(User::whereHas('roles', fn ($q) => $q->where('name', 'admin'))->count())->toBe(1);
+    expect(User::whereHas('roles', fn ($q) => $q->where('name', 'superadmin'))->count())->toBe(1);
 
     // Master & accounts
     $activePeriod = AcademicPeriod::where('code', 'DEMO-20261')->first();

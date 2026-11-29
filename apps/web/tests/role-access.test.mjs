@@ -15,14 +15,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(__dirname, "..");
 
 test.describe("Role-based Sidebar Navigation", () => {
-  test("admin sees only admin-relevant navigation items and no student-only links", () => {
-    const { main, bottom } = getNavItemsForRoles(["admin"]);
+  test("superadmin sees only superadmin-relevant navigation items and no student-only links", () => {
+    const { main, bottom } = getNavItemsForRoles(["superadmin"]);
     const hrefs = [...main, ...bottom].map((i) => i.href);
 
     assert.deepEqual(hrefs, [
       "/dashboard",
       "/lecturer/classes",
+      "/admin/users",
+      "/admin/master",
       "/admin/krs",
+      "/admin/grades",
       "/admin/invoices",
       "/admin/documents",
       "/notifications",
@@ -76,7 +79,7 @@ test.describe("Role-based Sidebar Navigation", () => {
   });
 
   test("every sidebar link maps to an existing Next.js page", () => {
-    for (const role of ["admin", "finance", "lecturer", "student"]) {
+    for (const role of ["superadmin", "finance", "lecturer", "student"]) {
       const { main, bottom } = getNavItemsForRoles([role]);
       for (const item of [...main, ...bottom]) {
         const pagePath = path.join(webRoot, "app", "(app)", item.href, "page.tsx");
@@ -107,12 +110,12 @@ test.describe("Role-based Route Access Matrix", () => {
     }
   });
 
-  test("admin can access admin/lecturer routes and is denied student-only routes", () => {
-    for (const p of ["/dashboard", "/admin/krs", "/admin/invoices", "/admin/documents", "/lecturer/classes", "/notifications"]) {
-      assert.equal(canAccessPath(["admin"], p), true, `Admin should access ${p}`);
+  test("superadmin can access admin/lecturer routes and is denied student-only routes", () => {
+    for (const p of ["/dashboard", "/admin/users", "/admin/master", "/admin/krs", "/admin/grades", "/admin/invoices", "/admin/documents", "/lecturer/classes", "/notifications"]) {
+      assert.equal(canAccessPath(["superadmin"], p), true, `Super Admin should access ${p}`);
     }
     for (const p of studentOnlyPaths) {
-      assert.equal(canAccessPath(["admin"], p), false, `Admin must be denied ${p}`);
+      assert.equal(canAccessPath(["superadmin"], p), false, `Super Admin must be denied ${p}`);
     }
   });
 
@@ -135,16 +138,16 @@ test.describe("Role-based Route Access Matrix", () => {
   });
 
   test("unknown routes are denied for all roles", () => {
-    for (const role of ["admin", "finance", "lecturer", "student"]) {
+    for (const role of ["superadmin", "finance", "lecturer", "student"]) {
       assert.equal(canAccessPath([role], "/settings"), false);
       assert.equal(canAccessPath([role], "/unknown"), false);
     }
   });
 
   test("extractRoleSlugs and getPrimaryRole resolve canonical roles", () => {
-    const slugs = extractRoleSlugs({ roles: [{ id: "1", name: "Admin", slug: "admin" }] });
-    assert.deepEqual(slugs, ["admin"]);
-    assert.equal(getPrimaryRole(slugs), "admin");
+    const slugs = extractRoleSlugs({ roles: [{ id: "1", name: "Super Admin", slug: "superadmin" }] });
+    assert.deepEqual(slugs, ["superadmin"]);
+    assert.equal(getPrimaryRole(slugs), "superadmin");
     assert.equal(getPrimaryRole([]), null);
   });
 });
@@ -168,7 +171,7 @@ test.describe("AppShell & Dashboard Guard Invariants", () => {
       "utf8"
     );
 
-    assert.ok(dashboardSource.includes('primaryRole === "admin"'));
+    assert.ok(dashboardSource.includes('primaryRole === "superadmin"'));
     assert.ok(dashboardSource.includes('primaryRole === "finance"'));
     assert.ok(dashboardSource.includes('primaryRole === "lecturer"'));
     assert.ok(dashboardSource.includes("AdminDashboardView"));

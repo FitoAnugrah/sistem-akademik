@@ -27,7 +27,7 @@ test('health storage endpoint is restricted to admin role only', function () {
     $this->app->instance(StorageProviderInterface::class, new FakeStorageProvider());
 
     $admin = User::factory()->create();
-    $admin->roles()->attach(Role::where('name', 'admin')->first());
+    $admin->roles()->attach(Role::where('name', 'superadmin')->first());
 
     $this->actingAs($admin)->getJson('/api/v1/health/storage')->assertOk();
 

@@ -27,6 +27,10 @@ class EnsureUserHasRole
             return $next($request);
         }
 
+        if ($user->hasRole('superadmin') && $roles !== ['student']) {
+            return $next($request);
+        }
+
         if (! $user->hasAnyRole($roles)) {
             return ApiResponse::forbidden('Anda tidak memiliki izin untuk mengakses sumber daya ini.');
         }

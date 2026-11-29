@@ -7,13 +7,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Helpers\ApiResponse;
 use App\Models\Invoice;
 use App\Models\PaymentTransaction;
+use App\Services\Billing\InvoiceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
 {
     public function __construct(
-        protected PaymentGatewayInterface $paymentGateway
+        protected PaymentGatewayInterface $paymentGateway,
+        protected InvoiceService $invoiceService
     ) {}
 
     /**
@@ -108,16 +111,32 @@ class PaymentController extends Controller
             return ApiResponse::error('Anda tidak memiliki otorisasi untuk melihat status transaksi ini.', 403);
         }
 
-        // If transaction is still pending, optionally query gateway
+        // If transaction is still pending, query gateway and settle invoice if paid
         if ($transaction->status === PaymentTransaction::STATUS_PENDING) {
             $gatewayStatus = $this->paymentGateway->getPaymentStatus($transactionId);
             if ($gatewayStatus) {
                 $statusStr = strtoupper($gatewayStatus['status'] ?? $gatewayStatus['data']['status'] ?? '');
                 if ($statusStr === 'SUCCESS' || $statusStr === 'PAID') {
-                    $transaction->update([
-                        'status' => PaymentTransaction::STATUS_PAID,
-                        'paid_at' => now(),
-                    ]);
+                    DB::transaction(function () use ($transaction) {
+                        $lockedTx = PaymentTransaction::where('id', $transaction->id)->lockForUpdate()->first();
+                        if ($lockedTx && $lockedTx->status === PaymentTransaction::STATUS_PENDING) {
+                            $lockedTx->update([
+                                'status' => PaymentTransaction::STATUS_PAID,
+                                'paid_at' => now(),
+                            ]);
+                        }
+
+                        $invoice = $lockedTx?->invoice()->lockForUpdate()->first();
+                        if ($invoice && $invoice->status !== Invoice::STATUS_PAID && (float) $invoice->remaining_balance > 0) {
+                            $payAmount = min((float) $lockedTx->amount, (float) $invoice->remaining_balance);
+                            $this->invoiceService->recordManualPayment(
+                                invoice: $invoice,
+                                amount: $payAmount,
+                                note: "Pembayaran otomatis via Gateway (Ref: {$lockedTx->external_transaction_id})"
+                            );
+                        }
+                    });
+                    $transaction->refresh()->load('invoice');
                 }
             }
         }

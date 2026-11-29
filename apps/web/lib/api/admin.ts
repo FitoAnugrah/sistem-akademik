@@ -225,3 +225,189 @@ export async function getMasterCounts(): Promise<{
 }
 
 export type { DocumentCategory };
+
+// ============================================================
+// Super Admin: User Management
+// ============================================================
+
+export interface AdminUserItem {
+  id: string;
+  name: string;
+  email: string;
+  status: "active" | "inactive";
+  roles: { id: string; name: string; slug: string }[];
+  student: {
+    id: string;
+    nim: string;
+    program_id: string;
+    program_name: string | null;
+    current_semester: number;
+    academic_status: string;
+  } | null;
+  lecturer: {
+    id: string;
+    lecturer_number: string;
+    phone: string | null;
+  } | null;
+  created_at: string | null;
+}
+
+export async function getAdminUsers(params?: {
+  role?: string;
+  status?: string;
+  search?: string;
+  per_page?: number;
+}): Promise<{ items: AdminUserItem[]; total: number }> {
+  const res = await apiClient.get<ApiResponse<AdminUserItem[]>>("/admin/users", { params });
+  return {
+    items: res.data.data ?? [],
+    total: (res.data.meta as { total?: number } | undefined)?.total ?? 0,
+  };
+}
+
+export async function createAdminUser(payload: Record<string, unknown>): Promise<AdminUserItem> {
+  await initCsrf();
+  const res = await apiClient.post<ApiResponse<AdminUserItem>>("/admin/users", payload);
+  return res.data.data;
+}
+
+export async function updateAdminUser(id: string, payload: Record<string, unknown>): Promise<AdminUserItem> {
+  await initCsrf();
+  const res = await apiClient.patch<ApiResponse<AdminUserItem>>(`/admin/users/${id}`, payload);
+  return res.data.data;
+}
+
+export async function deleteAdminUser(id: string): Promise<void> {
+  await initCsrf();
+  await apiClient.delete(`/admin/users/${id}`);
+}
+
+// ============================================================
+// Super Admin: Master Data CRUD
+// ============================================================
+
+export type MasterResourceKey =
+  | "faculties"
+  | "programs"
+  | "academic-periods"
+  | "courses"
+  | "rooms"
+  | "course-classes"
+  | "schedules";
+
+export async function getMasterList<T = Record<string, unknown>>(
+  resource: MasterResourceKey,
+  params?: Record<string, unknown>
+): Promise<T[]> {
+  const res = await apiClient.get<ApiResponse<T[]>>(`/${resource}`, {
+    params: { per_page: 100, ...params },
+  });
+  return res.data.data ?? [];
+}
+
+export async function createMasterRecord<T = Record<string, unknown>>(
+  resource: MasterResourceKey,
+  payload: Record<string, unknown>
+): Promise<T> {
+  await initCsrf();
+  const res = await apiClient.post<ApiResponse<T>>(`/admin/master/${resource}`, payload);
+  return res.data.data;
+}
+
+export async function updateMasterRecord<T = Record<string, unknown>>(
+  resource: MasterResourceKey,
+  id: string,
+  payload: Record<string, unknown>
+): Promise<T> {
+  await initCsrf();
+  const res = await apiClient.patch<ApiResponse<T>>(`/admin/master/${resource}/${id}`, payload);
+  return res.data.data;
+}
+
+export async function deleteMasterRecord(resource: MasterResourceKey, id: string): Promise<void> {
+  await initCsrf();
+  await apiClient.delete(`/admin/master/${resource}/${id}`);
+}
+
+// ============================================================
+// Super Admin & Finance: Invoices Create / Record Payment
+// ============================================================
+
+export async function createAdminInvoice(payload: {
+  student_id: string;
+  academic_period_id: string;
+  due_at: string;
+  notes?: string;
+  items: { code: string; description: string; quantity: number; unit_price: number }[];
+}): Promise<Invoice> {
+  await initCsrf();
+  const res = await apiClient.post<ApiResponse<Invoice>>("/admin/invoices", payload);
+  return res.data.data;
+}
+
+export async function recordAdminManualPayment(
+  invoiceId: string,
+  payload: { amount: number; note?: string }
+): Promise<Invoice> {
+  await initCsrf();
+  const res = await apiClient.post<ApiResponse<Invoice>>(
+    `/admin/invoices/${invoiceId}/payments`,
+    payload
+  );
+  return res.data.data;
+}
+
+// ============================================================
+// Super Admin & Finance: Documents List / Delete
+// ============================================================
+
+export async function getAdminDocuments(params?: {
+  category?: string;
+  search?: string;
+  per_page?: number;
+}): Promise<DocumentItem[]> {
+  const res = await apiClient.get<ApiResponse<DocumentItem[]>>("/admin/documents", { params });
+  return res.data.data ?? [];
+}
+
+export async function deleteAdminDocument(id: string): Promise<void> {
+  await initCsrf();
+  await apiClient.delete(`/admin/documents/${id}`);
+}
+
+// ============================================================
+// Super Admin: Grades List & Override
+// ============================================================
+
+export interface AdminGradeItem {
+  id: string;
+  numeric_value: number | null;
+  letter_value: string | null;
+  grade_point: number | null;
+  status: string;
+  published_at: string | null;
+  student: { id: string; nim: string; full_name: string } | null;
+  course_class: {
+    id: string;
+    class_code: string;
+    course: { code: string; name: string; credits: number } | null;
+    academic_period: { id: string; name: string } | null;
+  } | null;
+}
+
+export async function getAdminGrades(params?: {
+  search?: string;
+  status?: string;
+  per_page?: number;
+}): Promise<AdminGradeItem[]> {
+  const res = await apiClient.get<ApiResponse<AdminGradeItem[]>>("/admin/grades", { params });
+  return res.data.data ?? [];
+}
+
+export async function overrideAdminGrade(
+  gradeId: string,
+  payload: { numeric_value: number; reason: string }
+): Promise<void> {
+  await initCsrf();
+  await apiClient.post(`/admin/grades/${gradeId}/override`, payload);
+}

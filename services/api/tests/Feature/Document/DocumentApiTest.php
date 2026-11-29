@@ -33,7 +33,7 @@ beforeEach(function () {
 
     $program      = Program::first();
     $studentRole  = Role::where('name', 'student')->first();
-    $adminRole    = Role::where('name', 'admin')->first();
+    $adminRole    = Role::where('name', 'superadmin')->first();
     $financeRole  = Role::where('name', 'finance')->first();
 
     // Primary test student
