@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\AcademicMasterDataSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Tests\Fakes\FakeStorageProvider;
 
@@ -32,9 +33,8 @@ beforeEach(function () {
 
     $program      = Program::first();
     $studentRole  = Role::where('name', 'student')->first();
-    $adminRole    = Role::where('name', 'academic_admin')->first();
+    $adminRole    = Role::where('name', 'superadmin')->first();
     $financeRole  = Role::where('name', 'finance')->first();
-    $superRole    = Role::where('name', 'super_admin')->first();
 
     // Primary test student
     $this->studentUser = User::create([
@@ -83,7 +83,7 @@ beforeEach(function () {
     ]);
     $this->adminUser->roles()->attach($adminRole->id);
 
-    // Finance admin
+    // Finance
     $this->financeUser = User::create([
         'name'     => 'Admin Keuangan',
         'email'    => 'admin.keuangan@academic.test',
@@ -92,14 +92,15 @@ beforeEach(function () {
     ]);
     $this->financeUser->roles()->attach($financeRole->id);
 
-    // Super admin
-    $this->superUser = User::create([
-        'name'     => 'Super Admin',
-        'email'    => 'super@academic.test',
+    // Lecturer
+    $lecturerRole = Role::where('name', 'lecturer')->first();
+    $this->lecturerUser = User::create([
+        'name'     => 'Dosen Test',
+        'email'    => 'dosen.dokumen@academic.test',
         'password' => Hash::make('password123'),
         'status'   => 'active',
     ]);
-    $this->superUser->roles()->attach($superRole->id);
+    $this->lecturerUser->roles()->attach($lecturerRole->id);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -303,17 +304,113 @@ test('upload is rejected when file exceeds 20MB', function () {
         ->assertStatus(422);
 });
 
-test('student cannot upload documents', function () {
+test('student and lecturer cannot upload documents', function () {
     $fakeFile = UploadedFile::fake()->create('khs.pdf', 100, 'application/pdf');
 
-    $this->actingAs($this->studentUser)
+    foreach ([$this->studentUser, $this->lecturerUser] as $unauthorizedUser) {
+        $this->actingAs($unauthorizedUser)
+            ->postJson('/api/v1/admin/documents', [
+                'student_id' => $this->student->id,
+                'category'   => Document::CATEGORY_KHS,
+                'title'      => 'Unauthorized Upload',
+                'file'       => $fakeFile,
+            ])
+            ->assertStatus(403);
+    }
+
+    $this->fakeStorage->assertStoredCount(0);
+});
+
+test('admin can upload payment_proof and every allowed document category', function () {
+    foreach (Document::ALLOWED_CATEGORIES as $index => $category) {
+        $fakeFile = UploadedFile::fake()->create("{$category}.pdf", 100, 'application/pdf');
+
+        $this->actingAs($this->adminUser)
+            ->postJson('/api/v1/admin/documents', [
+                'student_id' => $this->student->id,
+                'category'   => $category,
+                'title'      => "Dokumen {$category}",
+                'file'       => $fakeFile,
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.category', $category);
+
+        $this->fakeStorage->assertStoredCount($index + 1);
+    }
+
+    expect(Document::where('student_id', $this->student->id)->count())
+        ->toBe(count(Document::ALLOWED_CATEGORIES));
+});
+
+test('finance can upload payment_proof document', function () {
+    $fakeFile = UploadedFile::fake()->create('bukti-bayar.pdf', 100, 'application/pdf');
+
+    $this->actingAs($this->financeUser)
         ->postJson('/api/v1/admin/documents', [
             'student_id' => $this->student->id,
-            'category'   => 'khs',
-            'title'      => 'Self Upload',
+            'category'   => Document::CATEGORY_PAYMENT_PROOF,
+            'title'      => 'Bukti Pembayaran UKT',
             'file'       => $fakeFile,
         ])
-        ->assertStatus(403);
+        ->assertStatus(201)
+        ->assertJsonPath('data.category', Document::CATEGORY_PAYMENT_PROOF);
+
+    $this->fakeStorage->assertStoredCount(1);
+});
+
+test('finance receives 403 when uploading khs, transcript, or other non-payment categories', function () {
+    $forbiddenCategories = [
+        Document::CATEGORY_KHS,
+        Document::CATEGORY_TRANSCRIPT,
+        Document::CATEGORY_LETTER,
+        Document::CATEGORY_OTHER,
+    ];
+
+    foreach ($forbiddenCategories as $category) {
+        $fakeFile = UploadedFile::fake()->create("{$category}.pdf", 100, 'application/pdf');
+
+        $this->actingAs($this->financeUser)
+            ->postJson('/api/v1/admin/documents', [
+                'student_id' => $this->student->id,
+                'category'   => $category,
+                'title'      => "Forbidden {$category}",
+                'file'       => $fakeFile,
+            ])
+            ->assertStatus(403);
+    }
+
+    $this->fakeStorage->assertStoredCount(0);
+    expect(Document::where('student_id', $this->student->id)->count())->toBe(0);
+});
+
+test('DocumentPolicy create enforces category rules directly via Gate including null category', function () {
+    // Finance: allowed only for payment_proof, denied for null and non-payment categories
+    expect(Gate::forUser($this->financeUser)->allows('create', [Document::class, Document::CATEGORY_PAYMENT_PROOF]))->toBeTrue();
+    expect(Gate::forUser($this->financeUser)->allows('create', Document::class))->toBeFalse();
+    expect(Gate::forUser($this->financeUser)->allows('create', [Document::class, null]))->toBeFalse();
+
+    foreach ([
+        Document::CATEGORY_KHS,
+        Document::CATEGORY_TRANSCRIPT,
+        Document::CATEGORY_LETTER,
+        Document::CATEGORY_OTHER,
+    ] as $forbiddenCategory) {
+        expect(Gate::forUser($this->financeUser)->allows('create', [Document::class, $forbiddenCategory]))->toBeFalse();
+    }
+
+    // Admin: allowed for all valid categories and without category (null)
+    expect(Gate::forUser($this->adminUser)->allows('create', Document::class))->toBeTrue();
+    expect(Gate::forUser($this->adminUser)->allows('create', [Document::class, null]))->toBeTrue();
+
+    foreach (Document::ALLOWED_CATEGORIES as $allowedCategory) {
+        expect(Gate::forUser($this->adminUser)->allows('create', [Document::class, $allowedCategory]))->toBeTrue();
+    }
+
+    // Student & lecturer: denied with or without category
+    foreach ([$this->studentUser, $this->lecturerUser] as $unauthorizedUser) {
+        expect(Gate::forUser($unauthorizedUser)->allows('create', Document::class))->toBeFalse();
+        expect(Gate::forUser($unauthorizedUser)->allows('create', [Document::class, Document::CATEGORY_PAYMENT_PROOF]))->toBeFalse();
+    }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

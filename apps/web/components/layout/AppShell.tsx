@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/session";
+import { canAccessPath, extractRoleSlugs } from "@/lib/auth/roles";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { PageLoading } from "@/components/common/LoadingSkeleton";
@@ -26,16 +27,25 @@ interface AppShellProps {
  * Never uses h-screen — uses min-h-[100dvh] instead.
  */
 export function AppShell({ children }: AppShellProps) {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  // Auth guard — redirect to login if unauthenticated
+  const roleSlugs = extractRoleSlugs(user);
+  const isAuthorized = status === "authenticated" && canAccessPath(roleSlugs, pathname);
+
+  // Auth & Role guard — never redirect while auth is still loading
   React.useEffect(() => {
     if (status === "unauthenticated") {
       router.replace("/login");
+      return;
     }
-  }, [status, router]);
+
+    if (status === "authenticated" && !canAccessPath(roleSlugs, pathname)) {
+      router.replace("/unauthorized");
+    }
+  }, [status, roleSlugs, pathname, router]);
 
   // Auth loading state
   if (status === "loading") {
@@ -51,6 +61,15 @@ export function AppShell({ children }: AppShellProps) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center">
         <PageLoading label="Sesi berakhir. Mengalihkan ke halaman login..." />
+      </div>
+    );
+  }
+
+  // Redirecting state when authenticated user lacks role permission for current route
+  if (!isAuthorized) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center">
+        <PageLoading label="Memeriksa hak akses halaman..." />
       </div>
     );
   }

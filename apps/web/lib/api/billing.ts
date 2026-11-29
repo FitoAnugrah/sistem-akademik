@@ -72,3 +72,26 @@ export async function initiateInvoicePayment(
   return response.data.data;
 }
 
+export interface PaymentStatusResult {
+  transaction_id: string;
+  status: string;
+  amount: number;
+  currency: string;
+  invoice_id: string;
+  invoice_status: string | null;
+  paid_at: string | null;
+  created_at: string | null;
+}
+
+/**
+ * Query payment transaction status and reconcile invoice settlement if paid on VM3.
+ */
+export async function getPaymentStatus(
+  transactionId: string
+): Promise<PaymentStatusResult> {
+  const response = await apiClient.get<ApiResponse<PaymentStatusResult>>(
+    `/payments/${transactionId}/status`
+  );
+  return response.data.data;
+}
+

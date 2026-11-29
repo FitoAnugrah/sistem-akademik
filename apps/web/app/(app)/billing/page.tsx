@@ -13,8 +13,7 @@ import {
   Copy,
   Check,
   RotateCw,
-  Info,
-  ShieldCheck,
+  Loader2,
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
@@ -23,7 +22,9 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { Skeleton } from "@/components/common/LoadingSkeleton";
 import { Button } from "@/components/ui/button";
-import { getStudentInvoices } from "@/lib/api/billing";
+import { getStudentInvoices, initiateInvoicePayment } from "@/lib/api/billing";
+import { getApiErrorMessage } from "@/lib/api/client";
+import { toast } from "@/hooks/useToast";
 import type { Invoice, BillingSummaryMeta } from "@/types/billing";
 import { cn } from "@/lib/utils";
 
@@ -43,8 +44,7 @@ export default function BillingPage() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [showPhase8Modal, setShowPhase8Modal] = useState<boolean>(false);
-  const [selectedInvoiceForPayment, setSelectedInvoiceForPayment] = useState<Invoice | null>(null);
+  const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   const fetchInvoices = async (statusFilter?: string) => {
@@ -57,19 +57,35 @@ export default function BillingPage() {
       setInvoices(res.invoices);
       setMeta(res.meta);
     } catch (err: unknown) {
-      const errorMsg =
-        err instanceof Error
-          ? err.message
-          : "Gagal memuat data tagihan. Pastikan Anda telah masuk sebagai mahasiswa.";
-      setError(errorMsg);
+      setError(getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchInvoices();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    getStudentInvoices({ status: "all" })
+      .then((res) => {
+        if (!cancelled) {
+          setInvoices(res.invoices);
+          setMeta(res.meta);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleTabChange = (key: string) => {
@@ -85,9 +101,24 @@ export default function BillingPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const openPaymentModal = (invoice: Invoice) => {
-    setSelectedInvoiceForPayment(invoice);
-    setShowPhase8Modal(true);
+  const handlePayNow = async (invoice: Invoice) => {
+    if (payingInvoiceId) return;
+    try {
+      setPayingInvoiceId(invoice.id);
+      const res = await initiateInvoicePayment(invoice.id);
+      if (res?.checkout_url) {
+        window.location.href = res.checkout_url;
+      } else {
+        throw new Error("Tautan halaman pembayaran tidak tersedia saat ini.");
+      }
+    } catch (err: unknown) {
+      toast({
+        title: "Gagal memulai pembayaran",
+        description: getApiErrorMessage(err),
+        variant: "destructive",
+      });
+      setPayingInvoiceId(null);
+    }
   };
 
   const totalUnpaidFormatted = meta?.formatted_total_unpaid ?? "Rp 0";
@@ -338,11 +369,21 @@ export default function BillingPage() {
                     {inv.is_payable && (
                       <Button
                         size="sm"
-                        onClick={() => openPaymentModal(inv)}
+                        disabled={payingInvoiceId === inv.id}
+                        onClick={() => handlePayNow(inv)}
                         className="text-xs font-semibold shadow-sm"
                       >
-                        <CreditCard className="size-3.5 mr-1" />
-                        <span>Bayar Tagihan</span>
+                        {payingInvoiceId === inv.id ? (
+                          <>
+                            <Loader2 className="size-3.5 mr-1 animate-spin" />
+                            <span>Mengalihkan...</span>
+                          </>
+                        ) : (
+                          <>
+                            <CreditCard className="size-3.5 mr-1" />
+                            <span>Bayar Sekarang</span>
+                          </>
+                        )}
                       </Button>
                     )}
                   </div>
@@ -350,93 +391,6 @@ export default function BillingPage() {
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* Phase 8 Payment Boundary Modal */}
-      {showPhase8Modal && selectedInvoiceForPayment && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200"
-        >
-          <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <ShieldCheck className="size-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">
-                    Instruksi Pembayaran Tagihan
-                  </h3>
-                  <p className="text-xs text-muted-foreground font-mono">
-                    {selectedInvoiceForPayment.invoice_number}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowPhase8Modal(false)}
-                className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="rounded-xl border bg-muted/40 p-4 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Total Kewajiban:</span>
-                <span className="font-bold text-foreground">
-                  {selectedInvoiceForPayment.formatted_total}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Sisa Pembayaran:</span>
-                <span className="font-mono font-bold text-amber-600">
-                  {selectedInvoiceForPayment.formatted_remaining_balance}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Batas Waktu:</span>
-                <span className="text-foreground">
-                  {new Date(selectedInvoiceForPayment.due_at).toLocaleDateString("id-ID", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </span>
-              </div>
-            </div>
-
-            {/* Strict Phase 8 Boundary Notice */}
-            <div className="rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-4 text-xs space-y-2">
-              <div className="flex items-center gap-2 font-semibold text-blue-700 dark:text-blue-300">
-                <Info className="size-4 shrink-0" />
-                <span>Integrasi Payment Gateway Otomatis (Fase 8)</span>
-              </div>
-              <p className="text-muted-foreground leading-relaxed">
-                Pembayaran daring otomatis via Virtual Account & QRIS terintegrasi akan diaktifkan pada <strong>Fase 8</strong>.
-              </p>
-              <p className="text-muted-foreground leading-relaxed">
-                Saat ini, Anda dapat melakukan pembayaran manual/teller melalui loket Bagian Keuangan Kampus dengan menunjukkan nomor invoice di atas. Staff keuangan akan mencatat dan memverifikasi pelunasan Anda.
-              </p>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowPhase8Modal(false)}
-              >
-                Tutup
-              </Button>
-              <Link href={`/billing/${selectedInvoiceForPayment.id}`}>
-                <Button size="sm" onClick={() => setShowPhase8Modal(false)}>
-                  Lihat Faktur Lengkap
-                </Button>
-              </Link>
-            </div>
-          </div>
         </div>
       )}
     </div>

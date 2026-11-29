@@ -52,12 +52,18 @@ class ExistingVm3GatewayService implements PaymentGatewayInterface
             throw new InvalidArgumentException('Invoice has no remaining balance to pay.');
         }
 
+        $frontendBase = rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/');
+        $appBase = rtrim((string) config('app.url', 'http://localhost:8000'), '/');
+
         $payload = [
             'student_id' => $student?->nim ?? $invoice->student_id,
             'student_name' => $student?->full_name ?? 'Mahasiswa',
             'bill_code' => $invoice->invoice_number,
             'amount' => $amount,
             'description' => "Pembayaran {$invoice->invoice_number}",
+            'return_url' => "{$frontendBase}/billing/{$invoice->id}?payment=completed",
+            'cancel_url' => "{$frontendBase}/billing/{$invoice->id}?payment=failed",
+            'callback_url' => "{$appBase}/api/v1/webhooks/payment",
         ];
 
         try {

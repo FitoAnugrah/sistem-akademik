@@ -22,11 +22,11 @@ class AdminKrsReviewController extends Controller
      */
     protected function authorizeAdmin(Request $request): void
     {
-        if (!$request->user()?->hasAnyRole(['academic_admin', 'super_admin'])) {
+        if (!$request->user()?->hasRole('superadmin')) {
             throw new \App\Exceptions\UnauthorizedAdvisorException(
                 userId: (string) $request->user()?->id,
                 studentId: '',
-                message: 'Hanya administrator akademik atau super admin yang berwenang mengakses data ini.'
+                message: 'Hanya administrator yang berwenang mengakses data ini.'
             );
         }
     }

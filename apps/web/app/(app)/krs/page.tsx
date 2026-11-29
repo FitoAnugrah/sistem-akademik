@@ -806,11 +806,11 @@ function CourseOfferingCard({
             )}
           </div>
 
-          {/* Diagnostic Note for Prerequisite Unavailable in Phase 5 */}
+          {/* Diagnostic Note for Prerequisite Unavailable */}
           {prereqUnavailable && (
             <div className="flex items-center gap-1.5 text-[11px] text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg mt-1 w-fit">
               <Info className="h-3.5 w-3.5 text-amber-600 flex-shrink-0" />
-              <span>Riwayat nilai akademik belum tersedia (Fase 5 Baseline).</span>
+              <span>Riwayat nilai prasyarat belum tersedia, sehingga kelayakan prasyarat tidak dapat diperiksa otomatis.</span>
             </div>
           )}
 

@@ -45,6 +45,7 @@ test('unauthenticated request to krs endpoints returns 401', function () {
 
 test('user without student profile receives 404 STUDENT_NOT_FOUND', function () {
     $userWithoutStudent = User::factory()->create();
+    $userWithoutStudent->roles()->attach(Role::firstOrCreate(['name' => 'student'])->id);
 
     $response = $this->actingAs($userWithoutStudent)->getJson('/api/v1/krs/current');
 
@@ -279,7 +280,7 @@ test('rejected krs cannot add items directly and must be explicitly reopened', f
 
     // Admin rejects
     $krs = Krs::where('student_id', $this->student->id)->first();
-    $adminRole = Role::firstOrCreate(['name' => 'academic_admin'], ['label' => 'Academic Admin']);
+    $adminRole = Role::firstOrCreate(['name' => 'superadmin'], ['label' => 'superadmin']);
     $admin = User::factory()->create();
     $admin->roles()->attach($adminRole);
     $krs->status = Krs::STATUS_REJECTED;

@@ -21,7 +21,7 @@ beforeEach(function () {
     ]);
 
     $studentRole = Role::where('name', 'student')->first();
-    $adminRole   = Role::where('name', 'academic_admin')->first();
+    $adminRole   = Role::where('name', 'superadmin')->first();
 
     // Primary test student
     $this->user = User::create([

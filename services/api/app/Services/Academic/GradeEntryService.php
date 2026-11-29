@@ -28,7 +28,7 @@ class GradeEntryService
      */
     public function authorizeLecturerOrAdmin(User $user, CourseClass $courseClass): void
     {
-        if ($user->hasAnyRole(['academic_admin', 'super_admin'])) {
+        if ($user->hasRole('superadmin')) {
             return;
         }
 
@@ -105,7 +105,7 @@ class GradeEntryService
                     ->where('course_class_id', $courseClass->id)
                     ->first();
 
-                if ($existing && $existing->status === Grade::STATUS_PUBLISHED && !$actor->hasAnyRole(['academic_admin', 'super_admin'])) {
+                if ($existing && $existing->status === Grade::STATUS_PUBLISHED && !$actor->hasRole('superadmin')) {
                     throw new GradeStatusConflictException(
                         currentStatus: $existing->status,
                         attemptedAction: 'update_draft_grade',
@@ -226,7 +226,7 @@ class GradeEntryService
      */
     public function overrideGrade(User $actor, Grade $grade, array $data, string $reason): Grade
     {
-        if (!$actor->hasAnyRole(['academic_admin', 'super_admin'])) {
+        if (!$actor->hasRole('superadmin')) {
             throw new UnauthorizedLecturerException(
                 userId: (string) $actor->id,
                 courseClassId: (string) $grade->course_class_id,

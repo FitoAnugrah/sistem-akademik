@@ -22,6 +22,62 @@ class AdminInvoiceController extends Controller
     ) {}
 
     /**
+     * Aggregated financial summary across all invoices in the institution.
+     * Uses database-level aggregation for accuracy regardless of pagination.
+     */
+    public function summary(): JsonResponse
+    {
+        $totalInvoices = Invoice::count();
+        $paidCount = Invoice::where('status', Invoice::STATUS_PAID)->count();
+        $unpaidCount = Invoice::whereIn('status', [
+            Invoice::STATUS_ISSUED,
+            Invoice::STATUS_PARTIALLY_PAID,
+            Invoice::STATUS_OVERDUE,
+        ])
+            ->whereRaw('total > paid_total')
+            ->count();
+        $overdueCount = Invoice::whereNotIn('status', [
+            Invoice::STATUS_PAID,
+            Invoice::STATUS_CANCELLED,
+            Invoice::STATUS_DRAFT,
+        ])
+            ->whereNotNull('due_at')
+            ->where('due_at', '<', now())
+            ->count();
+        $draftCount = Invoice::where('status', Invoice::STATUS_DRAFT)->count();
+        $cancelledCount = Invoice::where('status', Invoice::STATUS_CANCELLED)->count();
+
+        $officialStatuses = [
+            Invoice::STATUS_ISSUED,
+            Invoice::STATUS_PARTIALLY_PAID,
+            Invoice::STATUS_PAID,
+            Invoice::STATUS_OVERDUE,
+        ];
+
+        $totalBilledAmount = (float) Invoice::whereIn('status', $officialStatuses)->sum('total');
+        $totalPaidAmount = (float) Invoice::whereIn('status', $officialStatuses)->sum('paid_total');
+        $totalRemainingBalance = (float) Invoice::whereIn('status', [
+            Invoice::STATUS_ISSUED,
+            Invoice::STATUS_PARTIALLY_PAID,
+            Invoice::STATUS_OVERDUE,
+        ])
+            ->selectRaw('COALESCE(SUM(CASE WHEN total > paid_total THEN total - paid_total ELSE 0 END), 0) as balance')
+            ->value('balance');
+
+        return ApiResponse::success([
+            'total_invoices' => $totalInvoices,
+            'paid_count' => $paidCount,
+            'unpaid_count' => $unpaidCount,
+            'overdue_count' => $overdueCount,
+            'draft_count' => $draftCount,
+            'cancelled_count' => $cancelledCount,
+            'total_billed_amount' => round($totalBilledAmount, 2),
+            'total_paid_amount' => round($totalPaidAmount, 2),
+            'total_remaining_balance' => round($totalRemainingBalance, 2),
+        ], 'Ringkasan invoice administratif berhasil diambil.');
+    }
+
+    /**
      * List all invoices across the institution.
      */
     public function index(Request $request): JsonResponse

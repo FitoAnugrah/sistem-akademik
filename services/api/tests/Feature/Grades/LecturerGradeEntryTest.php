@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->otherLecturer = Lecturer::factory()->create(['user_id' => $this->otherLecturerUser->id]);
 
     // Admin
-    $adminRole = Role::firstOrCreate(['name' => 'academic_admin'], ['label' => 'Academic Admin']);
+    $adminRole = Role::firstOrCreate(['name' => 'superadmin'], ['label' => 'superadmin']);
     $this->adminUser = User::factory()->create();
     $this->adminUser->roles()->attach($adminRole);
 

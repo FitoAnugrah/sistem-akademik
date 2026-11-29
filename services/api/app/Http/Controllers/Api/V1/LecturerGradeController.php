@@ -27,13 +27,13 @@ class LecturerGradeController extends Controller
     public function classes(Request $request): JsonResponse
     {
         $lecturer = Lecturer::where('user_id', $request->user()?->id)->first();
-        if (!$lecturer && !$request->user()?->hasAnyRole(['academic_admin', 'super_admin'])) {
+        if (!$lecturer && !$request->user()?->hasRole('superadmin')) {
             return ApiResponse::error('Akun Anda tidak terdaftar sebagai dosen.', 403, 'NOT_A_LECTURER');
         }
 
         $query = CourseClass::with(['course', 'academicPeriod', 'schedules.room']);
 
-        if ($lecturer && !$request->user()->hasAnyRole(['academic_admin', 'super_admin'])) {
+        if ($lecturer && !$request->user()->hasRole('superadmin')) {
             $query->where('lecturer_id', $lecturer->id);
         }
 

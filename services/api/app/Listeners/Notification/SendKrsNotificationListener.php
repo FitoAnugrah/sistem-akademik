@@ -27,8 +27,8 @@ class SendKrsNotificationListener
             $krs->loadMissing(['student.user', 'academicPeriod']);
 
             // Recipient selection rule:
-            // Target the academic administrators responsible for KRS review.
-            $adminRole = Role::where('name', 'academic_admin')->first();
+            // Target administrators responsible for KRS review.
+            $adminRole = Role::where('name', 'superadmin')->first();
             if (!$adminRole) {
                 return;
             }

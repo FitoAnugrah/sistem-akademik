@@ -23,7 +23,6 @@ class RejectKrsRequest extends FormRequest
     {
         return [
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
-            'krs_id' => ['required', 'uuid', 'exists:krs,id'],  
         ];
     }
 

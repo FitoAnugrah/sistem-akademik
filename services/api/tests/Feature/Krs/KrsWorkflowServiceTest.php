@@ -30,8 +30,7 @@ beforeEach(function () {
     // Setup roles
     Role::firstOrCreate(['name' => 'student'], ['description' => 'Student']);
     Role::firstOrCreate(['name' => 'lecturer'], ['description' => 'Lecturer']);
-    Role::firstOrCreate(['name' => 'academic_admin'], ['description' => 'Academic Admin']);
-    Role::firstOrCreate(['name' => 'super_admin'], ['description' => 'Super Admin']);
+    Role::firstOrCreate(['name' => 'superadmin'], ['description' => 'superadmin']);
 });
 
 test('getOrCreateDraft initializes a new draft krs and audits creation', function () {
@@ -123,7 +122,7 @@ test('cancel transitions submitted krs back to draft, releases seats, and writes
 
 test('approve transitions submitted krs to approved, converts reservation to enrollment', function () {
     $adminUser = User::factory()->create();
-    $adminUser->roles()->attach(Role::where('name', 'academic_admin')->first());
+    $adminUser->roles()->attach(Role::where('name', 'superadmin')->first());
 
     $student = Student::factory()->create();
     $class = CourseClass::factory()->create([
@@ -155,7 +154,7 @@ test('approve transitions submitted krs to approved, converts reservation to enr
 
 test('reject transitions submitted krs to rejected, releases seats, and records reason', function () {
     $adminUser = User::factory()->create();
-    $adminUser->roles()->attach(Role::where('name', 'academic_admin')->first());
+    $adminUser->roles()->attach(Role::where('name', 'superadmin')->first());
 
     $student = Student::factory()->create();
     $class = CourseClass::factory()->create([
@@ -181,7 +180,7 @@ test('reject transitions submitted krs to rejected, releases seats, and records 
 
 test('rejected krs prevents direct item addition and requires explicit reopen back to draft', function () {
     $adminUser = User::factory()->create();
-    $adminUser->roles()->attach(Role::where('name', 'academic_admin')->first());
+    $adminUser->roles()->attach(Role::where('name', 'superadmin')->first());
 
     $student = Student::factory()->create();
     $classA = CourseClass::factory()->create(['academic_period_id' => $this->period->id]);
@@ -245,9 +244,9 @@ test('generic lecturer cannot reject krs and receives 403 unauthorized advisor e
     }
 });
 
-test('academic_admin can approve and reject krs', function () {
+test('admin can approve and reject krs', function () {
     $admin = User::factory()->create();
-    $admin->roles()->attach(Role::where('name', 'academic_admin')->first());
+    $admin->roles()->attach(Role::where('name', 'superadmin')->first());
 
     $student = Student::factory()->create();
     $class = CourseClass::factory()->create(['academic_period_id' => $this->period->id]);
@@ -263,32 +262,9 @@ test('academic_admin can approve and reject krs', function () {
     $this->workflow->addItem($student2, $class);
     $krs2 = $this->workflow->submit($student2, $this->period);
 
-    $rejected = $this->workflow->reject($admin, $krs2, 'Penolakan oleh academic admin');
+    $rejected = $this->workflow->reject($admin, $krs2, 'Penolakan oleh admin');
     expect($rejected->status)->toBe(Krs::STATUS_REJECTED)
-        ->and($rejected->rejection_reason)->toBe('Penolakan oleh academic admin');
-});
-
-test('super_admin can approve and reject krs', function () {
-    $superAdmin = User::factory()->create();
-    $superAdmin->roles()->attach(Role::where('name', 'super_admin')->first());
-
-    $student = Student::factory()->create();
-    $class = CourseClass::factory()->create(['academic_period_id' => $this->period->id]);
-    $this->workflow->addItem($student, $class);
-    $krs = $this->workflow->submit($student, $this->period);
-
-    $approved = $this->workflow->approve($superAdmin, $krs);
-    expect($approved->status)->toBe(Krs::STATUS_APPROVED)
-        ->and($approved->approved_by)->toBe($superAdmin->id);
-
-    // Test rejection by super admin
-    $student2 = Student::factory()->create();
-    $this->workflow->addItem($student2, $class);
-    $krs2 = $this->workflow->submit($student2, $this->period);
-
-    $rejected = $this->workflow->reject($superAdmin, $krs2, 'Penolakan oleh super admin');
-    expect($rejected->status)->toBe(Krs::STATUS_REJECTED)
-        ->and($rejected->rejection_reason)->toBe('Penolakan oleh super admin');
+        ->and($rejected->rejection_reason)->toBe('Penolakan oleh admin');
 });
 
 test('student cannot approve or reject krs', function () {

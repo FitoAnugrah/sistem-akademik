@@ -43,6 +43,7 @@ test('unauthenticated request to student grade endpoints returns 401', function 
 
 test('user without student profile receives 404 STUDENT_NOT_FOUND', function () {
     $userWithoutStudent = User::factory()->create();
+    $userWithoutStudent->roles()->attach(Role::firstOrCreate(['name' => 'student'])->id);
 
     $this->actingAs($userWithoutStudent)->getJson('/api/v1/grades')
         ->assertStatus(404)

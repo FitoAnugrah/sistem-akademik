@@ -17,8 +17,7 @@ beforeEach(function () {
     ]);
 
     $this->financeRole = Role::where('name', 'finance')->first();
-    $this->superAdminRole = Role::where('name', 'super_admin')->first();
-    $this->academicAdminRole = Role::where('name', 'academic_admin')->first();
+    $this->adminRole = Role::where('name', 'superadmin')->first();
     $this->studentRole = Role::where('name', 'student')->first();
     $this->lecturerRole = Role::where('name', 'lecturer')->first();
 
@@ -31,23 +30,16 @@ beforeEach(function () {
     ]);
     $this->financeUser->roles()->attach($this->financeRole->id);
 
-    // 2. Super Admin User
-    $this->superAdminUser = User::create([
-        'name' => 'Super Admin Staff',
-        'email' => 'superadmin.staff@academic.test',
+    // 2. Admin User (has full access including invoices)
+    $this->adminUser = User::create([
+        'name' => 'Admin Staff',
+        'email' => 'admin.staff@academic.test',
         'password' => Hash::make('password123'),
         'status' => 'active',
     ]);
-    $this->superAdminUser->roles()->attach($this->superAdminRole->id);
+    $this->adminUser->roles()->attach($this->adminRole->id);
 
     // 3. Unauthorized Users
-    $this->academicAdminUser = User::create([
-        'name' => 'Academic Admin Staff',
-        'email' => 'academic.admin@academic.test',
-        'password' => Hash::make('password123'),
-        'status' => 'active',
-    ]);
-    $this->academicAdminUser->roles()->attach($this->academicAdminRole->id);
 
     $this->studentUser = User::create([
         'name' => 'Student User',
@@ -89,11 +81,132 @@ test('non-finance users receive 403 on admin invoice endpoints', function () {
         ['POST', '/api/v1/admin/invoices/any-uuid/payments'],
     ];
 
-    foreach ([$this->studentUser, $this->lecturerUser, $this->academicAdminUser] as $unauthorizedUser) {
+    foreach ([$this->studentUser, $this->lecturerUser] as $unauthorizedUser) {
         foreach ($endpoints as [$method, $uri]) {
             $response = $this->actingAs($unauthorizedUser)->json($method, $uri, []);
             $response->assertStatus(403);
         }
+    }
+});
+
+test('admin user can access admin invoice endpoints', function () {
+    $this->actingAs($this->adminUser)
+        ->getJson('/api/v1/admin/invoices')
+        ->assertStatus(200)
+        ->assertJson(['success' => true]);
+});
+
+test('admin invoice summary aggregates all invoices beyond first page and excludes draft and cancelled from official totals', function () {
+    $period = AcademicPeriod::active()->first();
+
+    // 12 paid (12 * 1.000.000 = 12.000.000 billed & paid)
+    for ($i = 1; $i <= 12; $i++) {
+        Invoice::create([
+            'student_id' => $this->student->id,
+            'invoice_number' => sprintf('INV/202602/SUM-PAID-%02d', $i),
+            'academic_period_id' => $period->id,
+            'issued_at' => now()->subDays(10),
+            'due_at' => now()->addDays(10),
+            'status' => Invoice::STATUS_PAID,
+            'subtotal' => 1000000.00,
+            'total' => 1000000.00,
+            'paid_total' => 1000000.00,
+        ]);
+    }
+
+    // 8 issued (8 * 2.000.000 = 16.000.000 billed, 0 paid, 16.000.000 remaining)
+    for ($i = 1; $i <= 8; $i++) {
+        Invoice::create([
+            'student_id' => $this->student->id,
+            'invoice_number' => sprintf('INV/202602/SUM-ISS-%02d', $i),
+            'academic_period_id' => $period->id,
+            'issued_at' => now()->subDays(5),
+            'due_at' => now()->addDays(15),
+            'status' => Invoice::STATUS_ISSUED,
+            'subtotal' => 2000000.00,
+            'total' => 2000000.00,
+            'paid_total' => 0.00,
+        ]);
+    }
+
+    // 1 partially_paid overdue (3.000.000 billed, 1.000.000 paid, 2.000.000 remaining)
+    Invoice::create([
+        'student_id' => $this->student->id,
+        'invoice_number' => 'INV/202602/SUM-PART-01',
+        'academic_period_id' => $period->id,
+        'issued_at' => now()->subDays(30),
+        'due_at' => now()->subDays(2),
+        'status' => Invoice::STATUS_PARTIALLY_PAID,
+        'subtotal' => 3000000.00,
+        'total' => 3000000.00,
+        'paid_total' => 1000000.00,
+    ]);
+
+    // 1 overdue (4.000.000 billed, 500.000 paid, 3.500.000 remaining)
+    Invoice::create([
+        'student_id' => $this->student->id,
+        'invoice_number' => 'INV/202602/SUM-OVD-01',
+        'academic_period_id' => $period->id,
+        'issued_at' => now()->subDays(40),
+        'due_at' => now()->subDays(5),
+        'status' => Invoice::STATUS_OVERDUE,
+        'subtotal' => 4000000.00,
+        'total' => 4000000.00,
+        'paid_total' => 500000.00,
+    ]);
+
+    // 1 draft (must NOT count in billed, paid, remaining, or overdue)
+    Invoice::create([
+        'student_id' => $this->student->id,
+        'invoice_number' => 'INV/202602/SUM-DRF-01',
+        'academic_period_id' => $period->id,
+        'issued_at' => now()->subDays(20),
+        'due_at' => now()->subDays(1),
+        'status' => Invoice::STATUS_DRAFT,
+        'subtotal' => 7000000.00,
+        'total' => 7000000.00,
+        'paid_total' => 1000000.00,
+    ]);
+
+    // 1 cancelled (must NOT count in billed, paid, remaining, or overdue)
+    Invoice::create([
+        'student_id' => $this->student->id,
+        'invoice_number' => 'INV/202602/SUM-CAN-01',
+        'academic_period_id' => $period->id,
+        'issued_at' => now()->subDays(5),
+        'due_at' => now()->subDays(1),
+        'status' => Invoice::STATUS_CANCELLED,
+        'subtotal' => 5000000.00,
+        'total' => 5000000.00,
+        'paid_total' => 500000.00,
+    ]);
+
+    // Finance and Admin are allowed
+    foreach ([$this->financeUser, $this->adminUser] as $authorizedUser) {
+        $this->actingAs($authorizedUser)
+            ->getJson('/api/v1/admin/invoices/summary')
+            ->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'total_invoices' => 24,
+                    'paid_count' => 12,
+                    'unpaid_count' => 10,
+                    'overdue_count' => 2,
+                    'draft_count' => 1,
+                    'cancelled_count' => 1,
+                    'total_billed_amount' => 35000000,
+                    'total_paid_amount' => 13500000,
+                    'total_remaining_balance' => 21500000,
+                ],
+            ]);
+    }
+
+    // Student and Lecturer are forbidden
+    foreach ([$this->studentUser, $this->lecturerUser] as $unauthorizedUser) {
+        $this->actingAs($unauthorizedUser)
+            ->getJson('/api/v1/admin/invoices/summary')
+            ->assertStatus(403);
     }
 });
 

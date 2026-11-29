@@ -12,9 +12,15 @@ import {
   Clock,
   ArrowRight,
   Sparkles,
-  Info,
 } from "lucide-react";
 import { getDashboardSummary } from "@/lib/api/student";
+import { useAuth } from "@/lib/auth/session";
+import { extractRoleSlugs, getPrimaryRole } from "@/lib/auth/roles";
+import {
+  AdminDashboardView,
+  FinanceDashboardView,
+  LecturerDashboardView,
+} from "@/components/dashboard/RoleDashboards";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -33,6 +39,25 @@ function getGreeting(): string {
 }
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const primaryRole = getPrimaryRole(extractRoleSlugs(user));
+
+  if (user && primaryRole === "superadmin") {
+    return <AdminDashboardView user={user} />;
+  }
+
+  if (user && primaryRole === "finance") {
+    return <FinanceDashboardView user={user} />;
+  }
+
+  if (user && primaryRole === "lecturer") {
+    return <LecturerDashboardView user={user} />;
+  }
+
+  return <StudentDashboardView />;
+}
+
+function StudentDashboardView() {
   const {
     data: summary,
     isLoading,
@@ -333,11 +358,11 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Documents Placeholder */}
-            <div className="rounded-xl border bg-card p-4 transition-all">
+            {/* Documents Card */}
+            <div className="rounded-xl border bg-card p-4 transition-all hover:border-primary/40">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <FileText className="size-4" />
                   </div>
                   <div>
@@ -349,13 +374,21 @@ export default function DashboardPage() {
                     </p>
                   </div>
                 </div>
-                <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                  Fase 9
+                <span className="rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600">
+                  Tersedia
                 </span>
               </div>
-              <div className="mt-3 flex items-center gap-1.5 rounded-md bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
-                <Info className="size-3.5 shrink-0" />
-                <span>Penerbitan dokumen digital terverifikasi akan aktif pada fase dokumen.</span>
+              <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3">
+                <span className="text-xs text-muted-foreground">
+                  Unduh berkas akademik & bukti pembayaran resmi.
+                </span>
+                <Link
+                  href="/documents"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline shrink-0"
+                >
+                  <span>Buka Dokumen</span>
+                  <ArrowRight className="size-3" />
+                </Link>
               </div>
             </div>
           </div>

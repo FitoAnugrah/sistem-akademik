@@ -44,7 +44,7 @@ apiClient.interceptors.response.use(
 export async function initCsrf(): Promise<void> {
   const apiUrl = getApiBaseUrl();
   // The CSRF cookie endpoint is at the web root, not /api/v1
-  const sanctumUrl = apiUrl.replace("/api/v1", "");
+  const sanctumUrl = apiUrl.replace(/\/api\/v1\/?$/, "");
   await axios.get(`${sanctumUrl}/sanctum/csrf-cookie`, {
     withCredentials: true,
   });

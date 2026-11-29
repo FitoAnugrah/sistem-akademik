@@ -18,9 +18,8 @@ test('user seeder creates all required development accounts with matching roles'
     $accounts = [
         'student' => 'student.dev@academic.test',
         'lecturer' => 'lecturer.dev@academic.test',
-        'academic_admin' => 'academic_admin.dev@academic.test',
+        'superadmin' => 'admin.dev@academic.test',
         'finance' => 'finance.dev@academic.test',
-        'super_admin' => 'super_admin.dev@academic.test',
     ];
 
     foreach ($accounts as $role => $email) {
@@ -82,10 +81,8 @@ test('all seeded development users can authenticate via login endpoint', functio
     $credentials = [
         'student.dev@academic.test',
         'lecturer.dev@academic.test',
-        'academic_admin.dev@academic.test',
         'admin.dev@academic.test',
         'finance.dev@academic.test',
-        'super_admin.dev@academic.test',
     ];
 
     foreach ($credentials as $email) {

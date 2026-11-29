@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+apps/web/node_modules
+apps/web/.next
+services/api/vendor
+services/api/.env
+services/api/storage/logs/*

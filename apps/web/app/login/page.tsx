@@ -149,7 +149,7 @@ function LoginForm() {
           <div className="grid grid-cols-2 gap-3 pt-2">
             {[
               { title: "KRS Otomatis", desc: "Validasi prasyarat & kapasitas" },
-              { title: "Keamanan Tinggi", desc: "Cookie HttpOnly & CSRF" },
+              { title: "Keamanan Tinggi", desc: "Sesi login terenkripsi & terlindungi" },
               { title: "Status Real-time", desc: "Jadwal & notifikasi dosen" },
               { title: "Dokumen Sah", desc: "Unduh KHS & surat resmi" },
             ].map((pillar) => (

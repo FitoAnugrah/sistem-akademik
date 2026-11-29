@@ -9,16 +9,15 @@ class RoleSeeder extends Seeder
 {
     /**
      * Seed the core application roles.
-     * Roles defined in specification: student, lecturer, academic_admin, finance, super_admin.
+     * Roles defined in specification: student, lecturer, admin, finance.
      */
     public function run(): void
     {
         $roles = [
             'student',
             'lecturer',
-            'academic_admin',
+            'superadmin',
             'finance',
-            'super_admin',
         ];
 
         foreach ($roles as $roleName) {
