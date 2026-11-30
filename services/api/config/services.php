@@ -36,11 +36,11 @@ return [
     ],
 
     'payment' => [
-        'base_url' => env('PAYMENT_BASE_URL', 'http://127.0.0.1:3001'),
-        'api_key' => env('PAYMENT_API_KEY', 'vm1-siakad-secret-key-2026'),
-        'webhook_secret' => env('PAYMENT_WEBHOOK_SECRET', 'vm3-webhook-secret-key-2026'),
+        'base_url' => env('PAYMENT_BASE_URL'),
+        'api_key' => env('PAYMENT_API_KEY'),
+        'webhook_secret' => env('PAYMENT_WEBHOOK_SECRET'),
         'merchant_id' => env('PAYMENT_MERCHANT_ID', 'SIAKAD_CAMPUS_VM1'),
-        'checkout_base_url' => env('PAYMENT_CHECKOUT_URL', 'http://127.0.0.1:3000'),
+        'checkout_base_url' => env('PAYMENT_CHECKOUT_URL'),
     ],
 
 ];

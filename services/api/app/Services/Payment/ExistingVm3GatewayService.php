@@ -7,8 +7,8 @@ use App\Models\Invoice;
 use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
+use RuntimeException;
 
 class ExistingVm3GatewayService implements PaymentGatewayInterface
 {
@@ -77,13 +77,20 @@ class ExistingVm3GatewayService implements PaymentGatewayInterface
             if ($response->successful()) {
                 $body = $response->json();
                 $data = (isset($body['data']) && is_array($body['data'])) ? $body['data'] : $body;
-                $token = $data['checkout_token'] ?? null;
-                $checkoutUrl = $data['checkout_url'] ?? "{$this->checkoutBaseUrl}/checkout?token={$token}";
+
+                if (
+                    !is_array($data) ||
+                    empty($data['transaction_id']) ||
+                    empty($data['checkout_token']) ||
+                    empty($data['checkout_url'])
+                ) {
+                    throw new RuntimeException('Invalid response from VM3 Payment Gateway.');
+                }
 
                 return [
-                    'transaction_id' => $data['transaction_id'] ?? ('PAY-' . date('Ymd') . '-' . rand(100, 999)),
-                    'checkout_url' => $checkoutUrl,
-                    'checkout_token' => $token,
+                    'transaction_id' => (string) $data['transaction_id'],
+                    'checkout_url' => (string) $data['checkout_url'],
+                    'checkout_token' => (string) $data['checkout_token'],
                 ];
             }
 
@@ -95,16 +102,9 @@ class ExistingVm3GatewayService implements PaymentGatewayInterface
             Log::error('Failed to communicate with VM3 Payment Gateway: ' . $e->getMessage());
         }
 
-        // Deterministic fallback for test/offline environments
-        $fallbackToken = Str::random(40);
-        $fallbackTrxId = 'PAY-' . date('Ymd') . '-' . rand(100, 999);
-        $fallbackCheckoutUrl = "{$this->checkoutBaseUrl}/checkout?token={$fallbackToken}";
-
-        return [
-            'transaction_id' => $fallbackTrxId,
-            'checkout_url' => $fallbackCheckoutUrl,
-            'checkout_token' => $fallbackToken,
-        ];
+        throw new RuntimeException(
+            'VM3 Payment Gateway tidak tersedia. Transaksi tidak dibuat.'
+        );
     }
 
     /**
@@ -153,7 +153,7 @@ class ExistingVm3GatewayService implements PaymentGatewayInterface
     public function verifyWebhook(array $headers, string $rawBody): bool
     {
         if (empty($this->webhookSecret)) {
-            return true;
+            return false;
         }
 
         $signatureHeader = null;
@@ -161,6 +161,7 @@ class ExistingVm3GatewayService implements PaymentGatewayInterface
 
         foreach ($headers as $key => $value) {
             $lower = strtolower($key);
+
             if ($lower === 'x-callback-signature' || $lower === 'x-signature') {
                 $signatureHeader = is_array($value) ? ($value[0] ?? '') : (string) $value;
             } elseif ($lower === 'x-callback-timestamp' || $lower === 'x-timestamp') {
@@ -168,38 +169,32 @@ class ExistingVm3GatewayService implements PaymentGatewayInterface
             }
         }
 
-        if (!$signatureHeader) {
+        $signatureHeader = trim((string) $signatureHeader);
+        $timestampHeader = trim((string) $timestampHeader);
+
+        if (
+            $signatureHeader === '' ||
+            $timestampHeader === '' ||
+            !ctype_digit($timestampHeader) ||
+            abs(time() - (int) $timestampHeader) > 300
+        ) {
             return false;
         }
 
-        // Replay attack window check (<= 300 seconds) if timestamp is provided
-        if ($timestampHeader) {
-            $ts = (int) $timestampHeader;
-            if (abs(time() - $ts) > 300) {
-                return false;
-            }
-        }
-
-        // Strip prefix if provided in format "sha256=..."
         if (str_starts_with($signatureHeader, 'sha256=')) {
             $signatureHeader = substr($signatureHeader, 7);
         }
 
-        // Check standard payload HMAC
-        $expectedHmac = hash_hmac('sha256', $rawBody, $this->webhookSecret);
-        if (hash_equals($expectedHmac, $signatureHeader)) {
-            return true;
+        if (!preg_match('/^[a-f0-9]{64}$/i', $signatureHeader)) {
+            return false;
         }
 
-        // Check timestamp-prefixed HMAC if timestamp was provided
-        if ($timestampHeader) {
-            $expectedPrefixed = hash_hmac('sha256', $timestampHeader . '.' . $rawBody, $this->webhookSecret);
-            if (hash_equals($expectedPrefixed, $signatureHeader)) {
-                return true;
-            }
-        }
+        $expectedHmac = hash_hmac('sha256', $timestampHeader . '.' . $rawBody, $this->webhookSecret);
 
-        return false;
+        return hash_equals(
+            strtolower($expectedHmac),
+            strtolower($signatureHeader)
+        );
     }
 
     /**

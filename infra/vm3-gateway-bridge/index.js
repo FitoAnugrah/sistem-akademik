@@ -30,10 +30,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 const PORT = parseInt(process.env.PORT || '3001', 10);
-const VM1_WEBHOOK_URL = process.env.VM1_WEBHOOK_URL || 'http://127.0.0.1:8000/api/v1/webhooks/payment';
-const HMAC_SECRET = process.env.HMAC_SECRET || 'vm3-webhook-secret-key-2026';
-const API_KEY = process.env.API_KEY || 'vm1-siakad-secret-key-2026';
-const CHECKOUT_BASE_URL = process.env.CHECKOUT_BASE_URL || 'http://127.0.0.1:3000';
+const VM1_WEBHOOK_URL = process.env.VM1_WEBHOOK_URL;
+const HMAC_SECRET = process.env.HMAC_SECRET;
+const API_KEY = process.env.API_KEY;
+const CHECKOUT_BASE_URL = process.env.CHECKOUT_BASE_URL;
+
+const requiredEnv = ['VM1_WEBHOOK_URL', 'HMAC_SECRET', 'API_KEY', 'CHECKOUT_BASE_URL'];
+const missingEnv = requiredEnv.filter((key) => !process.env[key]?.trim());
+
+if (missingEnv.length > 0) {
+  throw new Error(`Missing required environment variable(s): ${missingEnv.join(', ')}`);
+}
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'transactions.json');
 
@@ -339,10 +346,9 @@ const server = http.createServer(async (req, res) => {
       });
 
       // Cryptographic Signature (HMAC-SHA256)
-      const signature = crypto.createHmac('sha256', HMAC_SECRET).update(webhookPayload).digest('hex');
+      const signature = crypto.createHmac('sha256', HMAC_SECRET).update(`${timestamp}.${webhookPayload}`).digest('hex');
 
       console.log(`[VM3 Bridge] Dispatching authoritative S2S webhook to VM1: ${VM1_WEBHOOK_URL}`);
-      console.log(`[VM3 Bridge] Signature: ${signature} | Timestamp: ${timestamp}`);
 
       let webhookStatus = 'PENDING';
       let webhookResponse = null;

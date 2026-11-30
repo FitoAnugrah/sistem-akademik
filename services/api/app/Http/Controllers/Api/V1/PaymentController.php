@@ -106,36 +106,102 @@ class PaymentController extends Controller
             return ApiResponse::error('Transaksi pembayaran tidak ditemukan.', 404);
         }
 
-        // IDOR check: invoice must belong to student
-        if ($transaction->invoice && $transaction->invoice->student_id !== $student->id) {
-            return ApiResponse::error('Anda tidak memiliki otorisasi untuk melihat status transaksi ini.', 403);
+        if (!$transaction->invoice ||
+            $transaction->invoice->student_id !== $student->id) {
+            return ApiResponse::error(
+                'Anda tidak memiliki otorisasi untuk melihat status transaksi ini.',
+                403
+            );
         }
 
-        // If transaction is still pending, query gateway and settle invoice if paid
+        // Query VM3 only while the local transaction is still pending.
         if ($transaction->status === PaymentTransaction::STATUS_PENDING) {
             $gatewayStatus = $this->paymentGateway->getPaymentStatus($transactionId);
-            if ($gatewayStatus) {
-                $statusStr = strtoupper($gatewayStatus['status'] ?? $gatewayStatus['data']['status'] ?? '');
-                if ($statusStr === 'SUCCESS' || $statusStr === 'PAID') {
-                    DB::transaction(function () use ($transaction) {
-                        $lockedTx = PaymentTransaction::where('id', $transaction->id)->lockForUpdate()->first();
-                        if ($lockedTx && $lockedTx->status === PaymentTransaction::STATUS_PENDING) {
-                            $lockedTx->update([
-                                'status' => PaymentTransaction::STATUS_PAID,
-                                'paid_at' => now(),
-                            ]);
+
+            if (is_array($gatewayStatus)) {
+                $remote = isset($gatewayStatus['data']) && is_array($gatewayStatus['data'])
+                    ? $gatewayStatus['data']
+                    : $gatewayStatus;
+
+                $remoteId = trim((string) ($remote['transaction_id'] ?? ''));
+                $remoteBillCode = trim((string) ($remote['bill_code'] ?? ''));
+                $remoteStatus = strtoupper(trim((string) ($remote['status'] ?? '')));
+                $remoteAmount = $remote['amount'] ?? null;
+                $remoteMethod = trim((string) ($remote['payment_method'] ?? 'Online Gateway'));
+
+                $validRemoteData =
+                    $remoteId !== '' &&
+                    hash_equals((string) $transaction->external_transaction_id, $remoteId) &&
+                    $remoteBillCode !== '' &&
+                    hash_equals((string) $transaction->invoice->invoice_number, $remoteBillCode) &&
+                    is_numeric($remoteAmount) &&
+                    is_finite((float) $remoteAmount) &&
+                    (float) $remoteAmount > 0 &&
+                    abs((float) $remoteAmount - (float) $transaction->amount) <= 0.01;
+
+                $knownStatuses = ['SUCCESS', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED'];
+
+                if ($validRemoteData && in_array($remoteStatus, $knownStatuses, true)) {
+                    DB::transaction(function () use (
+                        $transaction,
+                        $remoteAmount,
+                        $remoteStatus,
+                        $remoteMethod
+                    ) {
+                        $lockedTx = PaymentTransaction::whereKey($transaction->id)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (!$lockedTx ||
+                            $lockedTx->status !== PaymentTransaction::STATUS_PENDING) {
+                            return;
                         }
 
-                        $invoice = $lockedTx?->invoice()->lockForUpdate()->first();
-                        if ($invoice && $invoice->status !== Invoice::STATUS_PAID && (float) $invoice->remaining_balance > 0) {
-                            $payAmount = min((float) $lockedTx->amount, (float) $invoice->remaining_balance);
+                        $invoice = Invoice::whereKey($lockedTx->invoice_id)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (!$invoice) {
+                            return;
+                        }
+
+                        if (in_array($remoteStatus, ['SUCCESS', 'PAID'], true)) {
+                            $remainingBalance = (float) $invoice->remaining_balance;
+
+                            // Require the same amount for the local transaction and invoice.
+                            if (
+                                $invoice->status === Invoice::STATUS_PAID ||
+                                $remainingBalance <= 0 ||
+                                abs((float) $remoteAmount - (float) $lockedTx->amount) > 0.01 ||
+                                abs((float) $remoteAmount - $remainingBalance) > 0.01
+                            ) {
+                                return;
+                            }
+
                             $this->invoiceService->recordManualPayment(
                                 invoice: $invoice,
-                                amount: $payAmount,
+                                amount: (float) $lockedTx->amount,
                                 note: "Pembayaran otomatis via Gateway (Ref: {$lockedTx->external_transaction_id})"
                             );
+
+                            $lockedTx->update([
+                                'status' => PaymentTransaction::STATUS_PAID,
+                                'payment_method' => $remoteMethod !== ''
+                                    ? $remoteMethod
+                                    : 'Online Gateway',
+                                'paid_at' => now(),
+                            ]);
+
+                            return;
                         }
+
+                        $lockedTx->update([
+                            'status' => $remoteStatus === 'FAILED'
+                                ? PaymentTransaction::STATUS_FAILED
+                                : PaymentTransaction::STATUS_CANCELLED,
+                        ]);
                     });
+
                     $transaction->refresh()->load('invoice');
                 }
             }
